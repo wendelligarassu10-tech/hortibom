@@ -1,12 +1,343 @@
-🍉 HortiBom
-Fresquinho todo dia!
-Configuração do sistema
-Informe a URL do projeto Supabase e a chave pública (publishable key). Não use a chave secreta nem a service_role.
-Project URL
 
-Publishable key
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#356b43">
+  <title>HortiBom | Gestão</title>
 
-Conectar ao Supabase Limpar configuração salva
-Aguardando configuração.
-Próxima etapa
-Esta página corrige a tela inicial e testa a conexão com o Supabase. Depois da conexão, ainda será necessário concluir e testar o login, as vendas, a baixa automática do estoque e o caixa antes de usar na loja.
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f1;
+      color: #24352a;
+    }
+
+    header {
+      background: #356b43;
+      color: white;
+      padding: 34px 22px;
+    }
+
+    header h1 { margin: 0; font-size: 34px; }
+    header p { font-size: 19px; }
+
+    main {
+      width: min(100% - 28px, 720px);
+      margin: 22px auto;
+    }
+
+    section {
+      background: white;
+      border: 1px solid #dce5dc;
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    h2 { font-size: 24px; }
+
+    .hint {
+      color: #647267;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 18px 0 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid #b9c9bb;
+      border-radius: 11px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 11px;
+      background: #356b43;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    button:disabled { opacity: .6; }
+
+    .secondary {
+      background: #e8f0e9;
+      color: #24352a;
+    }
+
+    #status {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 11px;
+      background: #eef3ee;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      background: #fff0ef !important;
+      color: #8a2520;
+    }
+
+    .success {
+      background: #eaf6ec !important;
+      color: #205b2d;
+    }
+
+    .hidden { display: none; }
+
+    .product {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #dce5dc;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🍉 HortiBom</h1>
+  <p>Fresquinho todo dia!</p>
+</header>
+
+<main>
+
+  <section>
+    <h2>Configuração do sistema</h2>
+
+    <p class="hint">
+      Informe a URL do projeto Supabase e a chave pública
+      (publishable key). Nunca use a chave secreta ou service_role.
+    </p>
+
+    <label for="projectUrl">Project URL</label>
+    <input
+      id="projectUrl"
+      type="url"
+      placeholder="https://seuprojeto.supabase.co"
+      autocomplete="url"
+    >
+
+    <label for="publicKey">Publishable key</label>
+    <input
+      id="publicKey"
+      type="text"
+      placeholder="sb_publishable_..."
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+    >
+
+    <button id="connectBtn" type="button">
+      Conectar ao Supabase
+    </button>
+
+    <button id="clearBtn" class="secondary" type="button">
+      Limpar configuração salva
+    </button>
+
+    <div id="status" role="status" aria-live="polite">
+      Aguardando configuração.
+    </div>
+  </section>
+
+  <section id="productsSection" class="hidden">
+    <h2>Produtos cadastrados</h2>
+    <p class="hint">Produtos encontrados no Supabase.</p>
+    <div id="productsList"></div>
+
+    <button id="refreshBtn" class="secondary" type="button">
+      Atualizar produtos
+    </button>
+  </section>
+
+  <section>
+    <h2>Próxima etapa</h2>
+    <p class="hint">
+      Esta versão testa a conexão e a leitura dos produtos.
+      Ainda será necessário concluir e testar o login,
+      as vendas, a baixa automática do estoque e o caixa.
+    </p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  const el = id => document.getElementById(id);
+  let client = null;
+
+  function showStatus(message, type = "") {
+    el("status").textContent = message;
+    el("status").className = type;
+  }
+
+  function validUrl(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" &&
+        url.hostname.endsWith(".supabase.co");
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async function loadProducts() {
+    if (!client) return;
+
+    showStatus("Conectado. Consultando produtos...");
+
+    const result = await client
+      .from("products")
+      .select("*")
+      .limit(100);
+
+    if (result.error) {
+      showStatus(
+        "Erro ao consultar products: " + result.error.message,
+        "error"
+      );
+      return;
+    }
+
+    const list = el("productsList");
+    list.innerHTML = "";
+
+    if (!result.data || result.data.length === 0) {
+      list.textContent =
+        "Nenhum produto visível para este acesso.";
+    } else {
+      result.data.forEach(product => {
+        const row = document.createElement("div");
+        row.className = "product";
+
+        const name = document.createElement("strong");
+        name.textContent =
+          product.name || product.nome || "Produto";
+
+        const price = document.createElement("span");
+        const value =
+          product.sale_price ??
+          product.price ??
+          product.preco;
+
+        price.textContent = value == null
+          ? ""
+          : "R$ " + Number(value).toFixed(2).replace(".", ",");
+
+        row.append(name, price);
+        list.appendChild(row);
+      });
+    }
+
+    el("productsSection").classList.remove("hidden");
+
+    showStatus(
+      "Conexão realizada e consulta de produtos concluída!",
+      "success"
+    );
+  }
+
+  el("connectBtn").addEventListener("click", async function () {
+    const url = el("projectUrl").value.trim().replace(/\/+$/, "");
+    const key = el("publicKey").value.trim();
+
+    if (!validUrl(url)) {
+      showStatus(
+        "Confira a URL do Supabase. Ela deve terminar em .supabase.co.",
+        "error"
+      );
+      return;
+    }
+
+    if (
+      !key ||
+      !(key.startsWith("sb_publishable_") || key.startsWith("eyJ"))
+    ) {
+      showStatus(
+        "Informe a chave pública correta do Supabase.",
+        "error"
+      );
+      return;
+    }
+
+    if (!window.supabase || !window.supabase.createClient) {
+      showStatus(
+        "A biblioteca do Supabase não carregou. Verifique a internet e atualize a página.",
+        "error"
+      );
+      return;
+    }
+
+    const button = el("connectBtn");
+    button.disabled = true;
+    button.textContent = "Conectando...";
+
+    try {
+      client = window.supabase.createClient(url, key);
+
+      localStorage.setItem("hortibom_project_url", url);
+      localStorage.setItem("hortibom_publishable_key", key);
+
+      await loadProducts();
+
+    } catch (error) {
+      showStatus(
+        "Falha na conexão: " + error.message,
+        "error"
+      );
+    } finally {
+      button.disabled = false;
+      button.textContent = "Conectar ao Supabase";
+    }
+  });
+
+  el("refreshBtn").addEventListener("click", loadProducts);
+
+  el("clearBtn").addEventListener("click", function () {
+    localStorage.removeItem("hortibom_project_url");
+    localStorage.removeItem("hortibom_publishable_key");
+
+    el("projectUrl").value = "";
+    el("publicKey").value = "";
+    el("productsSection").classList.add("hidden");
+
+    client = null;
+    showStatus("Configuração salva removida deste navegador.");
+  });
+
+  const savedUrl = localStorage.getItem("hortibom_project_url");
+  const savedKey = localStorage.getItem("hortibom_publishable_key");
+
+  if (savedUrl) el("projectUrl").value = savedUrl;
+  if (savedKey) el("publicKey").value = savedKey;
+
+  if (savedUrl && savedKey) {
+    showStatus(
+      "Configuração encontrada. Toque em Conectar ao Supabase."
+    );
+  }
+})();
+</script>
+
+</body>
+</html>
