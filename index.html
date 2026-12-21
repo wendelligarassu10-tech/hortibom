@@ -7,15 +7,7 @@
 <title>HortiBom | Gestão</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{
---verde:#287443;
---verde-escuro:#174d2c;
---vermelho:#d93636;
---amarelo:#ffd43b;
---branco:#fff;
---fundo:#f5f7f2;
---texto:#26352a
-}
+:root{--verde:#287443;--verde-escuro:#174d2c;--vermelho:#d93636;--amarelo:#ffd43b;--fundo:#f5f7f2;--texto:#26352a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fundo);color:var(--texto);font-family:Arial,sans-serif}
 header{background:var(--verde);color:white;padding:24px 20px;border-bottom:7px solid var(--amarelo)}
@@ -55,7 +47,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 </header>
 
 <main>
-<div id="status" class="status">Configure a conexão com o Supabase.</div>
+<div id="status" class="status">Conectando ao Supabase...</div>
 
 <section id="login">
 <h2>Entrar no HortiBom</h2>
@@ -127,7 +119,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <div id="resultadoVenda" class="status hidden"></div>
 </section>
 
-<section id="telaCaixa" class="hidden">
+<section id="telaCaixa">
 <h2>Controle de caixa</h2>
 <div id="situacaoCaixa" class="status">Consultando caixa...</div>
 
@@ -173,7 +165,7 @@ HortiBom — sistema em fase de testes.
 </main>
 
 <script>
-/* CONFIGURAÇÃO DO SUPABASE */
+/* CONFIGURAÇÃO SUPABASE */
 const SUPABASE_URL = "https://onypgjbqdivronscqxnn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_2vE-wvsliHqAaUomsoIuDg_5Nr9UGWG";
 
@@ -325,16 +317,16 @@ select.appendChild(op);
 }
 
 function adicionarCarrinho(){
-const id=document.getElementById("produtoVenda").value;
+const id=Number(document.getElementById("produtoVenda").value);
 const quantidade=Number(document.getElementById("quantidadeVenda").value);
 
-const p=produtos.find(x=>String(x.id)===String(id));
+const p=produtos.find(x=>Number(x.id)===id);
 
 if(!p||!Number.isFinite(quantidade)||quantidade<=0){
 return aviso("Selecione um produto e uma quantidade válida.",true);
 }
 
-const existente=carrinho.find(x=>String(x.product_id)===String(id));
+const existente=carrinho.find(x=>x.product_id===id);
 const nova=(existente?.quantidade||0)+quantidade;
 
 if(nova>Number(p.estoque)){
@@ -345,7 +337,7 @@ if(existente){
 existente.quantidade=nova;
 }else{
 carrinho.push({
-product_id:String(p.id),
+product_id:id,
 quantidade,
 nome:p.nome,
 preco:Number(p.preco_venda)
@@ -393,13 +385,7 @@ async function finalizarVenda(){
 if(!sessaoCaixa)return aviso("Abra o caixa antes de registrar vendas.",true);
 if(!carrinho.length)return aviso("Adicione produtos à venda.",true);
 
-const itens=carrinho.map(i=>({
-product_id:String(i.product_id),
-quantidade:i.quantidade
-}));
-
 const pagamento=document.getElementById("pagamento").value;
-
 const total=carrinho.reduce((s,i)=>s+i.quantidade*i.preco,0);
 
 if(!confirm("Confirma a venda de "+dinheiro(total)+"?"))return;
@@ -409,6 +395,12 @@ botao.disabled=true;
 botao.textContent="Registrando...";
 
 try{
+/* product_id é BIGINT no banco: enviar número */
+const itens=carrinho.map(i=>({
+product_id:Number(i.product_id),
+quantidade:Number(i.quantidade)
+}));
+
 const {data,error}=await db.rpc("registrar_venda",{
 p_itens:itens,
 p_pagamento:pagamento
@@ -430,7 +422,7 @@ await carregarVendas();
 aviso("Venda confirmada e estoque atualizado.");
 
 }catch(e){
-aviso("Não foi possível registrar a venda: "+e.message,true);
+aviso("Não foi possível registrar a venda: "+(e.message||String(e)),true);
 }finally{
 botao.disabled=false;
 botao.textContent="Confirmar venda";
@@ -521,7 +513,7 @@ db.from("sales").select("total,pagamento,created_at").gte("created_at",inicio),
 db.from("cash_movements").select("tipo,valor").eq("session_id",sessaoCaixa.id)
 ]);
 
-if(e1||e2)throw e1||e2;
+if(e1||e2)throw(e1||e2);
 
 return {vendas:vendas||[],mov:mov||[]};
 }
@@ -614,10 +606,10 @@ aviso("Erro ao fechar caixa: "+e.message,true);
 async function adicionarEstoque(){
 if(!admin())return aviso("Somente o administrador pode alterar o estoque.",true);
 
-const id=document.getElementById("produtoEntrada").value;
+const id=Number(document.getElementById("produtoEntrada").value);
 const quantidade=Number(document.getElementById("quantidadeEntrada").value);
 
-const p=produtos.find(x=>String(x.id)===String(id));
+const p=produtos.find(x=>Number(x.id)===id);
 
 if(!p||!Number.isFinite(quantidade)||quantidade<=0){
 return aviso("Informe uma quantidade válida.",true);
@@ -666,13 +658,14 @@ area.appendChild(div);
 if(!data?.length)area.textContent="Nenhuma venda registrada.";
 }
 
-if(
-SUPABASE_URL.startsWith("https://") &&
-!SUPABASE_ANON_KEY.startsWith("COLE_")
-){
-db.auth.getSession().then(async({data})=>{
-if(data.session)await iniciar(data.session.user);
-else aviso("Faça login para acessar o HortiBom.");
+db.auth.getSession().then(async({data,error})=>{
+if(error)return aviso("Erro de autenticação: "+error.message,true);
+
+if(data.session){
+await iniciar(data.session.user);
+}else{
+aviso("Faça login para acessar o HortiBom.");
+}
 });
 
 db.auth.onAuthStateChange(async(event,session)=>{
@@ -683,10 +676,6 @@ if(event==="SIGNED_OUT"){
 location.reload();
 }
 });
-
-}else{
-aviso("Falta configurar a URL e a chave pública do Supabase.",true);
-}
 </script>
 </body>
 </html>
