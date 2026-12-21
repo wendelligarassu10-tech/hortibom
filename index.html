@@ -1,8 +1,8 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#356b43">
 <title>HortiBom | Gestão</title>
 
@@ -11,416 +11,567 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f1;color:#26352a;font-family:Arial,sans-serif}
-header{background:#356b43;color:white;padding:24px 18px}
+header{background:#356b43;color:white;padding:22px}
 header h1{margin:0 0 6px;font-size:30px}
-header p{margin:0;font-size:17px}
-main{max-width:850px;margin:22px auto;padding:0 14px}
-section{background:white;border:1px solid #dce6dc;border-radius:20px;padding:22px;margin-bottom:18px;box-shadow:0 3px 12px #19351b0b}
-h2{font-size:23px;margin:0 0 16px}
-label{display:block;font-weight:700;margin:14px 0 7px}
-input{width:100%;padding:14px;border:1px solid #bdcdbf;border-radius:12px;font-size:16px}
-button{width:100%;padding:15px;border:0;border-radius:12px;background:#356b43;color:white;font-size:17px;font-weight:700;margin-top:14px}
+header p{margin:0}
+main{max-width:850px;margin:20px auto;padding:0 14px}
+section{background:white;border:1px solid #dce5dc;border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:21px;margin:0 0 16px}
+h3{margin:0 0 8px}
+label{display:block;font-weight:bold;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #ccd5cc;border-radius:9px;font-size:16px;background:white}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#356b43;color:white;font-size:16px;font-weight:bold;margin-top:10px}
 button.secondary{background:#eaf1eb;color:#26352a}
-button:disabled{opacity:.55}
-.muted{color:#647267;line-height:1.45}
-.status{padding:13px;border-radius:12px;margin-top:14px;line-height:1.4;overflow-wrap:anywhere}
-.ok{background:#eaf5ec;color:#245b32}
-.bad{background:#fff0f0;color:#9b2929}
-.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.product{padding:13px 0;border-bottom:1px solid #e5ebe5;display:flex;justify-content:space-between;gap:12px}
-.product:last-child{border:0}
-.product strong{display:block}
-.small{font-size:13px;color:#647267;margin-top:4px}
+button.danger{background:#a83232}
+button:disabled{opacity:.5}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+nav button{font-size:14px;padding:12px 4px;margin:0}
+nav button.active{background:#214b2d}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.product{padding:13px 0;border-bottom:1px solid #e1e8e1}
+.product:last-child{border-bottom:0}
+.muted{color:#68766b;line-height:1.45}
+.small{font-size:13px;color:#68766b}
+.status{padding:12px;border-radius:10px;background:#edf4ed;margin:10px 0;line-height:1.4}
+.error{background:#fbeaea;color:#922d2d}
+.success{background:#e8f4e9;color:#285b32}
 .hidden{display:none!important}
-footer{color:#647267;font-size:13px;padding:8px 2px 28px;line-height:1.4}
+.qty{width:90px}
+.cartline{display:grid;grid-template-columns:1fr 85px 75px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.total{font-size:24px;font-weight:bold;text-align:right;margin:16px 0}
 </style>
 </head>
 
 <body>
-
 <header>
-  <h1>🍉 HortiBom</h1>
-  <p>Fresquinho todo dia!</p>
+<h1>🍉 HortiBom</h1>
+<p>Fresquinho todo dia!</p>
 </header>
 
 <main>
+<div id="status" class="status">Conectando ao sistema...</div>
 
-<section id="config">
-  <h2>Configuração do sistema</h2>
-
-  <p class="muted">
-    Informe a URL completa do projeto Supabase e a chave pública.
-    Nunca use a chave secret ou service_role.
-  </p>
-
-  <label for="projectUrl">Project URL</label>
-  <input id="projectUrl" type="url"
-    placeholder="https://SEU-PROJETO.supabase.co">
-
-  <label for="publishableKey">Publishable key</label>
-  <input id="publishableKey" type="password"
-    placeholder="sb_publishable_...">
-
-  <button id="connectBtn">Conectar ao Supabase</button>
-  <button id="clearConfig" class="secondary">
-    Limpar configuração salva
-  </button>
-
-  <div id="configStatus" aria-live="polite"></div>
+<section id="login">
+<h2>Entrar no HortiBom</h2>
+<label>E-mail</label>
+<input id="email" type="email" placeholder="Seu e-mail">
+<label>Senha</label>
+<input id="senha" type="password" placeholder="Sua senha">
+<button onclick="entrar()">Entrar</button>
 </section>
 
-<section id="login" class="hidden">
-  <h2>Acesso da equipe</h2>
-
-  <label for="email">E-mail</label>
-  <input id="email" type="email"
-    autocomplete="username" placeholder="Seu e-mail">
-
-  <label for="password">Senha</label>
-  <input id="password" type="password"
-    autocomplete="current-password" placeholder="Sua senha">
-
-  <button id="loginBtn">Entrar</button>
-
-  <div id="loginStatus" aria-live="polite"></div>
+<div id="app" class="hidden">
+<section>
+<div class="row">
+<div>
+<strong id="nomeUsuario">Usuário</strong>
+<div class="small" id="perfilUsuario"></div>
+</div>
+<button class="secondary" style="width:auto" onclick="sair()">Sair</button>
+</div>
 </section>
 
-<section id="app" class="hidden">
+<nav>
+<button id="tabProdutos" class="active" onclick="mostrar('produtos')">Produtos</button>
+<button id="tabVendas" onclick="mostrar('vendas')">Vendas</button>
+<button id="tabCaixa" onclick="mostrar('caixa')">Caixa</button>
+</nav>
 
-  <div class="row">
-    <h2>Produtos cadastrados</h2>
-
-    <button id="refreshBtn"
-      style="width:auto;margin:0;padding:11px 16px">
-      Atualizar
-    </button>
-  </div>
-
-  <p class="muted">
-    Lista carregada da tabela
-    <strong>products</strong> do Supabase.
-  </p>
-
-  <div id="whoami" class="small"></div>
-  <div id="productsStatus" aria-live="polite"></div>
-  <div id="productsList"></div>
-
-  <button id="logoutBtn" class="secondary">Sair</button>
-
+<section id="telaProdutos">
+<h2>Produtos cadastrados</h2>
+<button class="secondary" onclick="carregarProdutos()">Atualizar produtos</button>
+<div id="listaProdutos">Carregando...</div>
+<div id="adminEstoque" class="hidden">
+<hr>
+<h3>Entrada de estoque</h3>
+<label>Produto</label>
+<select id="produtoEntrada"></select>
+<label>Quantidade recebida</label>
+<input id="quantidadeEntrada" type="number" min="0.001" step="0.001">
+<button onclick="adicionarEstoque()">Registrar entrada</button>
+</div>
 </section>
 
-<footer>
-  HortiBom — painel em fase de integração.
-  Antes de usar na loja, ainda é necessário testar permissões,
-  vendas, baixa de estoque e caixa.
+<section id="telaVendas" class="hidden">
+<h2>Registrar venda</h2>
+<div class="muted">Selecione os produtos e informe as quantidades.</div>
+<label>Produto</label>
+<select id="produtoVenda"></select>
+<label>Quantidade</label>
+<input id="quantidadeVenda" type="number" min="0.001" step="0.001" value="1">
+<button class="secondary" onclick="adicionarCarrinho()">Adicionar ao carrinho</button>
+<h3 style="margin-top:20px">Carrinho</h3>
+<div id="carrinho"></div>
+<div class="total" id="totalVenda">Total: R$ 0,00</div>
+<label>Forma de pagamento</label>
+<select id="pagamento">
+<option value="pix">Pix</option>
+<option value="dinheiro">Dinheiro</option>
+<option value="cartao">Cartão</option>
+</select>
+<button onclick="finalizarVenda()">Confirmar venda</button>
+<div id="resultadoVenda" class="status hidden"></div>
+</section>
+
+<section id="telaCaixa" class="hidden">
+<h2>Controle de caixa</h2>
+<div id="situacaoCaixa" class="status">Consultando caixa...</div>
+<div id="caixaFechado">
+<label>Valor inicial do caixa (R$)</label>
+<input id="valorInicial" type="number" min="0" step="0.01" value="0">
+<button onclick="abrirCaixa()">Abrir caixa</button>
+</div>
+<div id="caixaAberto" class="hidden">
+<h3>Movimentação de caixa</h3>
+<label>Tipo</label>
+<select id="tipoMovimento">
+<option value="entrada">Entrada</option>
+<option value="retirada">Retirada</option>
+</select>
+<label>Valor (R$)</label>
+<input id="valorMovimento" type="number" min="0.01" step="0.01">
+<label>Descrição</label>
+<input id="descricaoMovimento" placeholder="Descrição da movimentação">
+<button class="secondary" onclick="registrarMovimento()">Registrar movimentação</button>
+<hr>
+<h3>Resumo do caixa</h3>
+<div id="resumoCaixa" class="muted"></div>
+<button class="danger" onclick="fecharCaixa()">Fechar caixa</button>
+</div>
+</section>
+
+<section>
+<h2>Histórico de vendas</h2>
+<button class="secondary" onclick="carregarVendas()">Atualizar histórico</button>
+<div id="historicoVendas"></div>
+</section>
+</div>
+
+<footer class="muted" style="padding:15px 4px 30px">
+HortiBom — Sistema de gestão em fase de testes. Confira os registros e permissões antes de utilizar no atendimento real.
 </footer>
-
 </main>
 
 <script>
-(() => {
-
-const $ = id => document.getElementById(id);
-let sb = null;
-
-function msg(id, text, good = false) {
-  $(id).className = 'status ' + (good ? 'ok' : 'bad');
-  $(id).textContent = text;
-}
-
-function clear(id) {
-  $(id).className = '';
-  $(id).textContent = '';
-}
-
-function validUrl(value) {
-  try {
-    const url = new URL(value);
-
-    return url.protocol === 'https:' &&
-      url.hostname.endsWith('.supabase.co');
-
-  } catch (e) {
-    return false;
-  }
-}
-
-function createClient(url, key) {
-
-  if (!window.supabase?.createClient) {
-    throw new Error(
-      'Biblioteca Supabase não carregou. Verifique sua internet.'
-    );
-  }
-
-  return window.supabase.createClient(url, key);
-}
-
-function showLogin() {
-  $('config').classList.add('hidden');
-  $('login').classList.remove('hidden');
-  $('app').classList.add('hidden');
-}
-
-function showApp(user) {
-
-  $('config').classList.add('hidden');
-  $('login').classList.add('hidden');
-  $('app').classList.remove('hidden');
-
-  $('whoami').textContent =
-    'Conectado: ' + (user.email || 'usuário autenticado');
-
-  loadProducts();
-}
-
-async function connect() {
-
-  clear('configStatus');
-
-  const url = $('projectUrl').value.trim().replace(/\/+$/, '');
-  const key = $('publishableKey').value.trim();
-
-  if (!validUrl(url)) {
-    return msg(
-      'configStatus',
-      'URL inválida. Deve começar com https:// e terminar em .supabase.co.'
-    );
-  }
-
-  if (!key.startsWith('sb_publishable_')) {
-    return msg(
-      'configStatus',
-      'Use a chave pública que começa com sb_publishable_. Não use secret key.'
-    );
-  }
-
-  try {
-
-    sb = createClient(url, key);
-
-    localStorage.setItem('hb_url', url);
-    localStorage.setItem('hb_key', key);
-
-    const { data, error } = await sb.auth.getSession();
-
-    if (error) throw error;
-
-    msg('configStatus', 'Conexão configurada.', true);
-
-    if (data.session) {
-      showApp(data.session.user);
-    } else {
-      showLogin();
-    }
-
-  } catch (e) {
-    msg('configStatus', 'Não foi possível conectar: ' + e.message);
-  }
-}
-
-async function login() {
-
-  clear('loginStatus');
-
-  const email = $('email').value.trim();
-  const password = $('password').value;
-
-  if (!sb) {
-    return msg('loginStatus', 'Configure a conexão primeiro.');
-  }
-
-  if (!email || !password) {
-    return msg('loginStatus', 'Informe e-mail e senha.');
-  }
-
-  $('loginBtn').disabled = true;
-
-  try {
-
-    const { data, error } =
-      await sb.auth.signInWithPassword({ email, password });
-
-    if (error) throw error;
-
-    showApp(data.user);
-
-  } catch (e) {
-
-    msg('loginStatus', 'Falha no login: ' + e.message);
-
-  } finally {
-    $('loginBtn').disabled = false;
-  }
-}
-
-function money(value) {
-
-  const number = Number(value);
-
-  return Number.isFinite(number)
-    ? number.toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-      })
-    : '—';
-}
-
-async function loadProducts() {
-
-  $('refreshBtn').disabled = true;
-  $('productsList').replaceChildren();
-
-  msg('productsStatus', 'Carregando produtos...', true);
-
-  try {
-
-    /*
-      CORREÇÃO:
-      A tabela do HortiBom utiliza "nome", não "name".
-      O select('*') busca as colunas existentes sem exigir
-      uma coluna específica que não existe.
-    */
-
-    const { data, error } = await sb
-      .from('products')
-      .select('*')
-      .order('id', { ascending: true });
-
-    if (error) throw error;
-
-    if (!data || data.length === 0) {
-      return msg(
-        'productsStatus',
-        'Conectado, mas nenhum produto foi encontrado.',
-        true
-      );
-    }
-
-    clear('productsStatus');
-
-    data.forEach(product => {
-
-      const row = document.createElement('div');
-      row.className = 'product';
-
-      const left = document.createElement('div');
-
-      const name = document.createElement('strong');
-
-      name.textContent =
-        product.nome ??
-        product.name ??
-        ('Produto #' + product.id);
-
-      const detail = document.createElement('div');
-      detail.className = 'small';
-
-      detail.textContent =
-        'Estoque: ' +
-        (product.estoque ?? product.stock ?? '—') +
-        ' ' +
-        (product.unidade ?? product.unit ?? '');
-
-      const price = document.createElement('strong');
-
-      price.textContent = money(
-        product.preco_venda ??
-        product.sale_price ??
-        product.price
-      );
-
-      left.append(name, detail);
-      row.append(left, price);
-
-      $('productsList').append(row);
-
-    });
-
-    msg(
-      'productsStatus',
-      data.length + ' produto(s) carregado(s).',
-      true
-    );
-
-  } catch (e) {
-
-    msg(
-      'productsStatus',
-      'Erro ao consultar products: ' +
-      e.message +
-      '. Confira a Data API e a política RLS de leitura para usuários autenticados.'
-    );
-
-  } finally {
-
-    $('refreshBtn').disabled = false;
-
-  }
-}
-
-async function logout() {
-
-  const { error } = await sb.auth.signOut();
-
-  if (error) {
-    msg('productsStatus', 'Erro ao sair: ' + error.message);
-  } else {
-    showLogin();
-  }
-}
-
-$('connectBtn').addEventListener('click', connect);
-$('loginBtn').addEventListener('click', login);
-$('refreshBtn').addEventListener('click', loadProducts);
-$('logoutBtn').addEventListener('click', logout);
-
-$('clearConfig').addEventListener('click', () => {
-
-  localStorage.removeItem('hb_url');
-  localStorage.removeItem('hb_key');
-
-  $('projectUrl').value = '';
-  $('publishableKey').value = '';
-
-  sb = null;
-
-  $('config').classList.remove('hidden');
-  $('login').classList.add('hidden');
-  $('app').classList.add('hidden');
-
-  msg('configStatus', 'Configuração removida.', true);
-
+const SUPABASE_URL = "COLE_SUA_URL";
+const SUPABASE_ANON_KEY = "COLE_SUA_CHAVE_PUBLICA";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let usuario = null;
+let perfil = null;
+let produtos = [];
+let carrinho = [];
+let sessaoCaixa = null;
+
+const dinheiro = v => Number(v || 0).toLocaleString("pt-BR", {
+  style:"currency",currency:"BRL"
 });
 
-const url = localStorage.getItem('hb_url');
-const key = localStorage.getItem('hb_key');
-
-if (url) $('projectUrl').value = url;
-if (key) $('publishableKey').value = key;
-
-if (url && key) {
-
-  try {
-
-    sb = createClient(url, key);
-
-    sb.auth.getSession().then(({ data, error }) => {
-
-      if (!error && data.session) {
-        showApp(data.session.user);
-      } else {
-        showLogin();
-      }
-
-    }).catch(() => showLogin());
-
-  } catch (e) {}
-
+function aviso(msg,erro=false){
+  const el=document.getElementById("status");
+  el.textContent=msg;
+  el.className="status "+(erro?"error":"success");
 }
 
-})();
-</script>
+function admin(){
+  return perfil && perfil.role==="admin";
+}
 
+async function entrar(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("senha").value;
+  if(!email || !password) return aviso("Informe e-mail e senha.",true);
+
+  aviso("Entrando...");
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error) return aviso(error.message,true);
+  await iniciar(data.user);
+}
+
+async function sair(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+async function iniciar(user){
+  usuario=user;
+  const {data,error}=await db.from("profiles")
+    .select("id,nome,role")
+    .eq("id",user.id)
+    .single();
+
+  if(error || !data){
+    aviso("Não foi possível carregar seu perfil. Verifique a tabela profiles.",true);
+    return;
+  }
+
+  perfil=data;
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("nomeUsuario").textContent=data.nome || user.email;
+  document.getElementById("perfilUsuario").textContent=
+    data.role==="admin" ? "Administrador" : "Operador";
+
+  document.getElementById("adminEstoque").classList.toggle("hidden",!admin());
+
+  await carregarProdutos();
+  await consultarCaixa();
+  await carregarVendas();
+  aviso("Conectado ao HortiBom.");
+}
+
+function mostrar(tela){
+  ["Produtos","Vendas","Caixa"].forEach(nome=>{
+    document.getElementById("tela"+nome).classList.add("hidden");
+    document.getElementById("tab"+nome).classList.remove("active");
+  });
+  const nome=tela.charAt(0).toUpperCase()+tela.slice(1);
+  document.getElementById("tela"+nome).classList.remove("hidden");
+  document.getElementById("tab"+nome).classList.add("active");
+}
+
+async function carregarProdutos(){
+  const {data,error}=await db.from("products")
+    .select("id,nome,unidade,preco_venda,custo_unitario,estoque,estoque_minimo,ativo")
+    .eq("ativo",true)
+    .order("id");
+
+  if(error) return aviso("Erro ao carregar produtos: "+error.message,true);
+
+  produtos=data || [];
+  const lista=document.getElementById("listaProdutos");
+  lista.innerHTML="";
+
+  produtos.forEach(p=>{
+    const item=document.createElement("div");
+    item.className="product";
+    const baixo=Number(p.estoque)<=Number(p.estoque_minimo);
+    item.innerHTML=`
+      <div class="row">
+        <strong>${escapar(p.nome)}</strong>
+        <strong>${dinheiro(p.preco_venda)}</strong>
+      </div>
+      <div class="${baixo?'error':'muted'}">
+        Estoque: ${Number(p.estoque).toLocaleString("pt-BR")} ${escapar(p.unidade)}
+        ${baixo?" — Estoque baixo":""}
+      </div>`;
+    lista.appendChild(item);
+  });
+
+  ["produtoVenda","produtoEntrada"].forEach(id=>{
+    const select=document.getElementById(id);
+    select.innerHTML="";
+    produtos.forEach(p=>{
+      const op=document.createElement("option");
+      op.value=p.id;
+      op.textContent=p.nome+" — "+dinheiro(p.preco_venda)+" / "+p.unidade;
+      select.appendChild(op);
+    });
+  });
+}
+
+function escapar(v){
+  return String(v ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function adicionarCarrinho(){
+  const id=Number(document.getElementById("produtoVenda").value);
+  const quantidade=Number(document.getElementById("quantidadeVenda").value);
+  const p=produtos.find(x=>Number(x.id)===id);
+  if(!p || !Number.isFinite(quantidade) || quantidade<=0)
+    return aviso("Selecione um produto e uma quantidade válida.",true);
+
+  const existente=carrinho.find(x=>x.product_id===id);
+  const novaQuantidade=(existente?.quantidade || 0)+quantidade;
+  if(novaQuantidade>Number(p.estoque))
+    return aviso("Quantidade maior que o estoque disponível.",true);
+
+  if(existente) existente.quantidade=novaQuantidade;
+  else carrinho.push({product_id:id,quantidade,nome:p.nome,preco:Number(p.preco_venda)});
+
+  desenharCarrinho();
+  aviso("Produto adicionado ao carrinho.");
+}
+
+function desenharCarrinho(){
+  const area=document.getElementById("carrinho");
+  area.innerHTML="";
+  let total=0;
+
+  carrinho.forEach((item,i)=>{
+    const subtotal=item.quantidade*item.preco;
+    total+=subtotal;
+    const linha=document.createElement("div");
+    linha.className="product";
+    linha.innerHTML=`
+      <div class="row">
+        <div><strong>${escapar(item.nome)}</strong>
+        <div class="small">${item.quantidade} × ${dinheiro(item.preco)}</div></div>
+        <strong>${dinheiro(subtotal)}</strong>
+      </div>
+      <button class="danger" onclick="removerItem(${i})">Remover</button>`;
+    area.appendChild(linha);
+  });
+
+  document.getElementById("totalVenda").textContent="Total: "+dinheiro(total);
+}
+
+function removerItem(i){
+  carrinho.splice(i,1);
+  desenharCarrinho();
+}
+
+async function finalizarVenda(){
+  if(!sessaoCaixa) return aviso("Abra o caixa antes de registrar vendas.",true);
+  if(!carrinho.length) return aviso("Adicione produtos à venda.",true);
+
+  const itens=carrinho.map(i=>({
+    product_id:i.product_id,
+    quantidade:i.quantidade
+  }));
+  const pagamento=document.getElementById("pagamento").value;
+
+  if(!confirm("Confirma a venda de "+dinheiro(
+    carrinho.reduce((s,i)=>s+i.quantidade*i.preco,0)
+  )+"?")) return;
+
+  const botao=document.querySelector("#telaVendas button:last-of-type");
+  botao.disabled=true;
+  botao.textContent="Registrando...";
+
+  try{
+    const {data,error}=await db.rpc("registrar_venda",{
+      p_itens:itens,
+      p_pagamento:pagamento
+    });
+
+    if(error) throw error;
+
+    carrinho=[];
+    desenharCarrinho();
+    document.getElementById("resultadoVenda").classList.remove("hidden");
+    document.getElementById("resultadoVenda").textContent=
+      "Venda registrada com sucesso. Número: "+data;
+
+    await carregarProdutos();
+    await consultarCaixa();
+    await carregarVendas();
+    aviso("Venda confirmada e estoque atualizado.");
+  }catch(e){
+    aviso("Não foi possível registrar a venda: "+e.message,true);
+  }finally{
+    botao.disabled=false;
+    botao.textContent="Confirmar venda";
+  }
+}
+
+async function consultarCaixa(){
+  const {data,error}=await db.from("cash_sessions")
+    .select("*")
+    .eq("status","aberto")
+    .order("opened_at",{ascending:false})
+    .limit(1);
+
+  if(error) return aviso("Erro ao consultar caixa: "+error.message,true);
+
+  sessaoCaixa=data?.[0] || null;
+  document.getElementById("caixaFechado").classList.toggle("hidden",!!sessaoCaixa);
+  document.getElementById("caixaAberto").classList.toggle("hidden",!sessaoCaixa);
+  document.getElementById("situacaoCaixa").textContent=
+    sessaoCaixa ? "Caixa aberto desde "+new Date(sessaoCaixa.opened_at).toLocaleString("pt-BR")
+    : "Caixa fechado.";
+
+  if(sessaoCaixa) await atualizarResumo();
+}
+
+async function abrirCaixa(){
+  const valor=Number(document.getElementById("valorInicial").value);
+  if(!Number.isFinite(valor)||valor<0) return aviso("Valor inicial inválido.",true);
+
+  const {data,error}=await db.from("cash_sessions").insert({
+    opened_by:usuario.id,
+    valor_inicial:valor,
+    status:"aberto"
+  }).select().single();
+
+  if(error) return aviso("Erro ao abrir caixa: "+error.message,true);
+  sessaoCaixa=data;
+  await consultarCaixa();
+  aviso("Caixa aberto com sucesso.");
+}
+
+async function registrarMovimento(){
+  if(!sessaoCaixa) return aviso("Não há caixa aberto.",true);
+  const valor=Number(document.getElementById("valorMovimento").value);
+  const tipo=document.getElementById("tipoMovimento").value;
+  const descricao=document.getElementById("descricaoMovimento").value.trim();
+
+  if(!Number.isFinite(valor)||valor<=0)
+    return aviso("Informe um valor válido.",true);
+
+  const {error}=await db.from("cash_movements").insert({
+    session_id:sessaoCaixa.id,
+    usuario_id:usuario.id,
+    tipo,
+    valor,
+    descricao
+  });
+
+  if(error) return aviso("Erro ao registrar movimentação: "+error.message,true);
+
+  document.getElementById("valorMovimento").value="";
+  document.getElementById("descricaoMovimento").value="";
+  await atualizarResumo();
+  aviso("Movimentação registrada.");
+}
+
+async function atualizarResumo(){
+  if(!sessaoCaixa) return;
+
+  const inicio=sessaoCaixa.opened_at;
+  const {data:vendas,error:e1}=await db.from("sales")
+    .select("total,pagamento,created_at")
+    .gte("created_at",inicio);
+
+  const {data:mov,error:e2}=await db.from("cash_movements")
+    .select("tipo,valor")
+    .eq("session_id",sessaoCaixa.id);
+
+  if(e1||e2) return aviso("Erro ao calcular resumo do caixa.",true);
+
+  const lista=vendas||[];
+  const movimentos=mov||[];
+  const soma=(arr,fn)=>arr.reduce((s,x)=>s+fn(x),0);
+
+  const totalVendas=soma(lista,x=>Number(x.total));
+  const pix=soma(lista.filter(x=>x.pagamento==="pix"),x=>Number(x.total));
+  const dinheiroVendas=soma(lista.filter(x=>x.pagamento==="dinheiro"),x=>Number(x.total));
+  const cartao=soma(lista.filter(x=>x.pagamento==="cartao"),x=>Number(x.total));
+  const entradas=soma(movimentos.filter(x=>x.tipo==="entrada"),x=>Number(x.valor));
+  const retiradas=soma(movimentos.filter(x=>x.tipo==="retirada"),x=>Number(x.valor));
+  const esperado=Number(sessaoCaixa.valor_inicial)+dinheiroVendas+entradas-retiradas;
+
+  document.getElementById("resumoCaixa").innerHTML=`
+    <p>Vendas: <strong>${dinheiro(totalVendas)}</strong></p>
+    <p>Pix: ${dinheiro(pix)}</p>
+    <p>Dinheiro: ${dinheiro(dinheiroVendas)}</p>
+    <p>Cartão: ${dinheiro(cartao)}</p>
+    <p>Entradas: ${dinheiro(entradas)}</p>
+    <p>Retiradas: ${dinheiro(retiradas)}</p>
+    <hr>
+    <p>Dinheiro esperado no caixa: <strong>${dinheiro(esperado)}</strong></p>`;
+}
+
+async function fecharCaixa(){
+  if(!sessaoCaixa) return;
+  await atualizarResumo();
+
+  const {data:mov}=await db.from("cash_movements")
+    .select("tipo,valor")
+    .eq("session_id",sessaoCaixa.id);
+
+  const {data:vendas}=await db.from("sales")
+    .select("total,pagamento,created_at")
+    .gte("created_at",sessaoCaixa.opened_at);
+
+  const dinheiroVendas=(vendas||[])
+    .filter(x=>x.pagamento==="dinheiro")
+    .reduce((s,x)=>s+Number(x.total),0);
+
+  const entradas=(mov||[]).filter(x=>x.tipo==="entrada")
+    .reduce((s,x)=>s+Number(x.valor),0);
+  const retiradas=(mov||[]).filter(x=>x.tipo==="retirada")
+    .reduce((s,x)=>s+Number(x.valor),0);
+
+  const esperado=Number(sessaoCaixa.valor_inicial)+dinheiroVendas+entradas-retiradas;
+  const conferido=prompt("Dinheiro contado no caixa (R$):",esperado.toFixed(2));
+  if(conferido===null) return;
+
+  const valorFinal=Number(conferido);
+  if(!Number.isFinite(valorFinal)||valorFinal<0)
+    return aviso("Valor contado inválido.",true);
+
+  if(!confirm("Confirma o fechamento do caixa?")) return;
+
+  const {error}=await db.from("cash_sessions").update({
+    closed_by:usuario.id,
+    valor_final:valorFinal,
+    status:"fechado",
+    closed_at:new Date().toISOString()
+  }).eq("id",sessaoCaixa.id);
+
+  if(error) return aviso("Erro ao fechar caixa: "+error.message,true);
+
+  sessaoCaixa=null;
+  await consultarCaixa();
+  aviso("Caixa fechado. Valor contado: "+dinheiro(valorFinal));
+}
+
+async function adicionarEstoque(){
+  if(!admin()) return aviso("Somente o administrador pode alterar o estoque.",true);
+
+  const id=Number(document.getElementById("produtoEntrada").value);
+  const quantidade=Number(document.getElementById("quantidadeEntrada").value);
+  const p=produtos.find(x=>Number(x.id)===id);
+
+  if(!p||!Number.isFinite(quantidade)||quantidade<=0)
+    return aviso("Informe uma quantidade válida.",true);
+
+  const {error}=await db.from("products")
+    .update({estoque:Number(p.estoque)+quantidade})
+    .eq("id",id);
+
+  if(error) return aviso("Erro ao atualizar estoque: "+error.message,true);
+
+  document.getElementById("quantidadeEntrada").value="";
+  await carregarProdutos();
+  aviso("Entrada de estoque registrada.");
+}
+
+async function carregarVendas(){
+  const area=document.getElementById("historicoVendas");
+  const {data,error}=await db.from("sales")
+    .select("id,total,pagamento,status,created_at")
+    .order("created_at",{ascending:false})
+    .limit(30);
+
+  if(error){
+    area.textContent="Não foi possível carregar as vendas: "+error.message;
+    return;
+  }
+
+  area.innerHTML="";
+  (data||[]).forEach(v=>{
+    const div=document.createElement("div");
+    div.className="product";
+    div.innerHTML=`
+      <strong>Venda #${v.id} — ${dinheiro(v.total)}</strong>
+      <div class="muted">${escapar(v.pagamento)} · ${new Date(v.created_at).toLocaleString("pt-BR")}</div>`;
+    area.appendChild(div);
+  });
+
+  if(!data?.length) area.textContent="Nenhuma venda registrada.";
+}
+
+db.auth.getSession().then(async ({data})=>{
+  if(data.session) await iniciar(data.session.user);
+  else aviso("Faça login para acessar o HortiBom.");
+});
+
+db.auth.onAuthStateChange(async (event,session)=>{
+  if(event==="SIGNED_IN" && session && !usuario){
+    await iniciar(session.user);
+  }
+  if(event==="SIGNED_OUT"){
+    location.reload();
+  }
+});
+</script>
 </body>
 </html>
