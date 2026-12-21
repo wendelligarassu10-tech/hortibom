@@ -1,259 +1,243 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#356b43">
-  <title>HortiBom | Gestão</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;font-family:Arial,sans-serif;background:#f1f5f1;color:#24352a}
-    header{background:#356b43;color:#fff;padding:30px 20px}
-    header h1{font-size:34px;margin:0 0 8px}
-    header p{font-size:18px;margin:0}
-    main{max-width:760px;margin:22px auto;padding:0 14px}
-    section{background:#fff;border:1px solid #dce6dc;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 3px 14px #17351a0b}
-    h2{margin:0 0 12px;font-size:24px}
-    .muted{color:#647267;line-height:1.45}
-    label{display:block;font-weight:700;margin:16px 0 7px}
-    input{width:100%;padding:14px;border:1px solid #b9c9bb;border-radius:10px;font-size:16px;background:#fff;color:#24352a}
-    button{width:100%;padding:15px;border:0;border-radius:11px;background:#356b43;color:white;font-size:17px;font-weight:700;margin-top:14px}
-    button.secondary{background:#eaf1eb;color:#24352a}
-    button:disabled{opacity:.6}
-    #status{padding:14px;border-radius:10px;background:#eef3ee;margin-top:14px;line-height:1.4;overflow-wrap:anywhere}
-    .hidden{display:none!important}
-    .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
-    .product{padding:12px 0;border-bottom:1px solid #e5ebe5}
-    .product:last-child{border-bottom:0}
-    .small{font-size:13px;color:#647267}
-    .danger{color:#9b2929}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#356b43">
+<title>HortiBom | Gestão</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f1;color:#24352a}
+header{background:#356b43;color:white;padding:30px 20px}
+header h1{font-size:34px;margin:0 0 8px}
+header p{font-size:18px;margin:0}
+main{max-width:760px;margin:22px auto;padding:0 14px}
+section{background:white;border:1px solid #dce6dc;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 3px 14px #17351a0b}
+h2{margin:0 0 12px;font-size:24px}
+.muted{color:#647267;line-height:1.45}
+label{display:block;font-weight:700;margin:16px 0 7px}
+input{width:100%;padding:14px;border:1px solid #b9c9bb;border-radius:10px;font-size:16px;background:white;color:#24352a}
+button{width:100%;padding:15px;border:0;border-radius:11px;background:#356b43;color:white;font-size:17px;font-weight:700;margin-top:14px}
+button.secondary{background:#eaf1eb;color:#24352a}
+button:disabled{opacity:.6}
+#status{padding:14px;border-radius:10px;background:#eef3ee;margin-top:14px;line-height:1.4;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.product{padding:12px 0;border-bottom:1px solid #e5ebe5}
+.product:last-child{border-bottom:0}
+.small{font-size:13px;color:#647267}
+.danger{color:#9b2929}
+</style>
 </head>
 <body>
 <header>
-  <h1>🍉 HortiBom</h1>
-  <p>Fresquinho todo dia!</p>
+<h1>🍉 HortiBom</h1>
+<p>Fresquinho todo dia!</p>
 </header>
+
 <main>
-  <section id="config">
-    <h2>Configuração do sistema</h2>
-    <p class="muted">Informe a URL do projeto Supabase e a chave pública (publishable key). Nunca use a chave secreta ou service_role neste site.</p>
-    <label for="projectUrl">Project URL</label>
-    <input id="projectUrl" type="url" placeholder="https://seuprojeto.supabase.co" autocomplete="url">
-    <label for="publicKey">Publishable key</label>
-    <input id="publicKey" type="text" placeholder="sb_publishable_..." autocomplete="off">
-    <button id="connectBtn" type="button">Conectar ao Supabase</button>
-    <button id="clearBtn" class="secondary" type="button">Limpar configuração salva</button>
-    <div id="status" role="status" aria-live="polite">Aguardando configuração.</div>
-  </section>
+<section id="config">
+<h2>Configuração do sistema</h2>
+<p class="muted">Informe sua chave pública do Supabase. Nunca use a chave secreta ou service_role.</p>
 
-  <section id="login" class="hidden">
-    <h2>Entrar no HortiBom</h2>
-    <p class="muted">Use o e-mail e a senha cadastrados no Supabase Authentication.</p>
-    <label for="email">E-mail</label>
-    <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
-    <label for="password">Senha</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
-    <button id="loginBtn" type="button">Entrar</button>
-    <button id="logoutBtn" class="secondary hidden" type="button">Sair</button>
-    <div id="loginStatus" class="muted" aria-live="polite"></div>
-  </section>
+<label>Project URL</label>
+<input id="projectUrl" type="url"
+value="https://onypgjbqdivronscqxnn.supabase.co">
 
-  <section id="products" class="hidden">
-    <div class="row">
-      <h2>Produtos cadastrados</h2>
-      <button id="refreshBtn" type="button" style="width:auto;margin:0;padding:10px 14px">Atualizar</button>
-    </div>
-    <p class="muted">Lista carregada diretamente da tabela <strong>products</strong> do Supabase.</p>
-    <div id="productList" class="muted">Conecte-se e entre para carregar os produtos.</div>
-  </section>
-  <p class="small">HortiBom — painel em fase de integração. Antes de usar na loja, ainda é necessário testar permissões, vendas, baixa de estoque e caixa.</p>
+<label>Publishable key</label>
+<input id="publicKey" type="text"
+placeholder="sb_publishable_..." autocomplete="off">
+
+<button id="connectBtn">Conectar ao Supabase</button>
+<button id="clearBtn" class="secondary">Limpar configuração salva</button>
+<div id="status">Aguardando configuração.</div>
+</section>
+
+<section id="login" class="hidden">
+<h2>Entrar no HortiBom</h2>
+<p class="muted">Use o e-mail e a senha cadastrados no Supabase Authentication.</p>
+
+<label>E-mail</label>
+<input id="email" type="email" autocomplete="username">
+
+<label>Senha</label>
+<input id="password" type="password" autocomplete="current-password">
+
+<button id="loginBtn">Entrar</button>
+<button id="logoutBtn" class="secondary hidden">Sair</button>
+<div id="loginStatus" class="muted"></div>
+</section>
+
+<section id="products" class="hidden">
+<div class="row">
+<h2>Produtos cadastrados</h2>
+<button id="refreshBtn" style="width:auto;margin:0;padding:10px">Atualizar</button>
+</div>
+<p class="muted">Produtos consultados diretamente no Supabase.</p>
+<div id="productList">Carregando produtos...</div>
+</section>
+
+<p class="small">HortiBom — painel em fase de integração. Vendas, baixa automática de estoque e caixa ainda precisam ser implementados e testados.</p>
 </main>
+
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  let client = null;
+const $ = id => document.getElementById(id);
+const SUPABASE_URL = 'https://onypgjbqdivronscqxnn.supabase.co';
+let client = null;
 
-  function showStatus(message, isError=false) {
-    $('status').textContent = message;
-    $('status').className = isError ? 'danger' : '';
-    $('status').style.padding = '14px';
-    $('status').style.borderRadius = '10px';
-    $('status').style.background = isError ? '#fff0f0' : '#eef3ee';
-  }
+function status(message,error=false){
+$('status').textContent=message;
+$('status').style.background=error?'#fff0f0':'#eef3ee';
+$('status').style.color=error?'#9b2929':'#24352a';
+}
 
-  function showLogin(message='') {
-    $('login').classList.remove('hidden');
-    $('loginStatus').textContent = message;
-  }
+async function connect(){
+const key=$('publicKey').value.trim();
 
-  function showProducts(show=true) {
-    $('products').classList.toggle('hidden', !show);
-  }
+if(!key.startsWith('sb_publishable_')){
+status('Informe a chave pública sb_publishable_ correta.',true);
+return;
+}
 
-  async function connect() {
-    const url = $('projectUrl').value.trim().replace(/\/+$/, '');
-    const key = $('publicKey').value.trim();
+$('connectBtn').disabled=true;
+status('Conectando ao Supabase...');
 
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
-      showStatus('Confira a Project URL. Ela deve começar com https:// e terminar em .supabase.co.', true);
-      return;
-    }
+try{
+if(!window.supabase) throw new Error('Biblioteca Supabase não carregada.');
 
-    if (!key.startsWith('sb_publishable_') && !key.startsWith('eyJ')) {
-      showStatus('Confira a chave pública. Use a publishable key do projeto, nunca a service_role.', true);
-      return;
-    }
+client=window.supabase.createClient(SUPABASE_URL,key);
 
-    $('connectBtn').disabled = true;
-    showStatus('Conectando ao Supabase…');
+localStorage.setItem('hortibom_supabase_url',SUPABASE_URL);
+localStorage.setItem('hortibom_supabase_key',key);
 
-    try {
-      if (!window.supabase || !window.supabase.createClient) {
-        throw new Error('A biblioteca do Supabase não carregou. Verifique a internet e atualize a página.');
-      }
+const {data,error}=await client.auth.getSession();
+if(error) throw error;
 
-      client = window.supabase.createClient(url, key);
+status('Conexão estabelecida! Entre com seu e-mail e senha.');
+$('login').classList.remove('hidden');
 
-      localStorage.setItem('hortibom_supabase_url', url);
-      localStorage.setItem('hortibom_supabase_key', key);
+if(data.session){
+await loadProducts();
+}
 
-      const { data: { session }, error } = await client.auth.getSession();
-      if (error) throw error;
+}catch(e){
+client=null;
+status('Erro de conexão: '+e.message,true);
+}finally{
+$('connectBtn').disabled=false;
+}
+}
 
-      showStatus('Conexão estabelecida com o Supabase. Agora entre com seu e-mail e senha.');
-      showLogin();
+async function login(){
+if(!client){
+$('loginStatus').textContent='Conecte primeiro ao Supabase.';
+return;
+}
 
-      if (session) {
-        $('loginStatus').textContent = 'Sessão encontrada. Carregando produtos…';
-        await loadProducts();
-      }
-    } catch (err) {
-      client = null;
-      showStatus('Não foi possível conectar: ' + (err.message || 'erro desconhecido'), true);
-    } finally {
-      $('connectBtn').disabled = false;
-    }
-  }
+const email=$('email').value.trim();
+const password=$('password').value;
 
-  async function login() {
-    if (!client) {
-      $('loginStatus').textContent = 'Primeiro conecte ao Supabase.';
-      return;
-    }
+if(!email||!password){
+$('loginStatus').textContent='Informe e-mail e senha.';
+return;
+}
 
-    const email = $('email').value.trim();
-    const password = $('password').value;
+$('loginBtn').disabled=true;
+$('loginStatus').textContent='Verificando acesso...';
 
-    if (!email || !password) {
-      $('loginStatus').textContent = 'Informe e-mail e senha.';
-      return;
-    }
+try{
+const {error}=await client.auth.signInWithPassword({email,password});
+if(error) throw error;
 
-    $('loginBtn').disabled = true;
-    $('loginStatus').textContent = 'Verificando acesso…';
+$('loginStatus').textContent='Login realizado com sucesso.';
+$('logoutBtn').classList.remove('hidden');
+await loadProducts();
 
-    try {
-      const { error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+}catch(e){
+$('loginStatus').textContent='Erro no login: '+e.message;
+}finally{
+$('loginBtn').disabled=false;
+}
+}
 
-      $('loginStatus').textContent = 'Login realizado.';
-      $('logoutBtn').classList.remove('hidden');
-      await loadProducts();
-    } catch (err) {
-      $('loginStatus').textContent = 'Falha no login: ' + (err.message || 'verifique e-mail e senha.');
-    } finally {
-      $('loginBtn').disabled = false;
-    }
-  }
+async function loadProducts(){
+if(!client)return;
 
-  async function loadProducts() {
-    if (!client) return;
+$('products').classList.remove('hidden');
+$('productList').textContent='Carregando produtos...';
 
-    $('productList').textContent = 'Carregando produtos…';
-    showProducts(true);
+try{
+const {data,error}=await client
+.from('products')
+.select('*')
+.order('name',{ascending:true});
 
-    try {
-      const { data, error } = await client
-        .from('products')
-        .select('*')
-        .order('name', { ascending: true });
+if(error)throw error;
 
-      if (error) throw error;
+if(!data||data.length===0){
+$('productList').textContent='Nenhum produto encontrado. Verifique os produtos cadastrados e as permissões RLS.';
+return;
+}
 
-      if (!data || data.length === 0) {
-        $('productList').textContent = 'Nenhum produto foi retornado. Verifique se há produtos cadastrados e se as políticas RLS permitem a consulta.';
-        return;
-      }
+$('productList').innerHTML='';
 
-      $('productList').innerHTML = '';
+data.forEach(p=>{
+const item=document.createElement('div');
+item.className='product';
 
-      data.forEach(p => {
-        const item = document.createElement('div');
-        item.className = 'product';
+const title=document.createElement('strong');
+title.textContent=p.name||p.nome||'Produto';
 
-        const title = document.createElement('strong');
-        title.textContent = p.name || p.nome || 'Produto';
+const details=document.createElement('div');
+details.className='small';
 
-        const details = document.createElement('div');
-        details.className = 'small';
+const price=p.sale_price??p.price??p.preco_venda;
+const stock=p.stock_quantity??p.stock??p.estoque;
 
-        const price = p.sale_price ?? p.price ?? p.preco_venda;
-        const stock = p.stock_quantity ?? p.stock ?? p.estoque;
+details.textContent=
+(price!=null?'Preço: R$ '+Number(price).toFixed(2).replace('.',','):'Preço não identificado')+
+(stock!=null?' • Estoque: '+stock:'');
 
-        details.textContent =
-          (price != null ? 'Preço: R$ ' + Number(price).toFixed(2).replace('.', ',') : 'Preço não identificado') +
-          (stock != null ? ' • Estoque: ' + stock : '');
+item.append(title,details);
+$('productList').appendChild(item);
+});
 
-        item.append(title, details);
-        $('productList').appendChild(item);
-      });
+$('loginStatus').textContent='Produtos carregados: '+data.length;
 
-      $('loginStatus').textContent = 'Produtos carregados: ' + data.length;
-    } catch (err) {
-      $('productList').textContent = 'Erro ao consultar products: ' + (err.message || 'erro desconhecido') + '. A conexão/login pode estar correto, mas a estrutura da tabela ou as permissões RLS precisam ser verificadas.';
-    }
-  }
+}catch(e){
+$('productList').textContent='Erro ao consultar produtos: '+e.message;
+}
+}
 
-  async function logout() {
-    if (!client) return;
+async function logout(){
+if(!client)return;
+const {error}=await client.auth.signOut();
+$('loginStatus').textContent=error?'Erro: '+error.message:'Você saiu do sistema.';
+$('products').classList.add('hidden');
+$('logoutBtn').classList.add('hidden');
+}
 
-    const { error } = await client.auth.signOut();
+$('connectBtn').addEventListener('click',connect);
+$('loginBtn').addEventListener('click',login);
+$('logoutBtn').addEventListener('click',logout);
+$('refreshBtn').addEventListener('click',loadProducts);
 
-    $('loginStatus').textContent = error ? error.message : 'Você saiu do sistema.';
-    showProducts(false);
-    $('logoutBtn').classList.add('hidden');
-  }
+$('clearBtn').addEventListener('click',()=>{
+localStorage.removeItem('hortibom_supabase_url');
+localStorage.removeItem('hortibom_supabase_key');
+$('publicKey').value='';
+client=null;
+$('login').classList.add('hidden');
+$('products').classList.add('hidden');
+status('Configuração limpa.');
+});
 
-  $('connectBtn').addEventListener('click', connect);
-  $('loginBtn').addEventListener('click', login);
-  $('logoutBtn').addEventListener('click', logout);
-  $('refreshBtn').addEventListener('click', loadProducts);
+const savedKey=localStorage.getItem('hortibom_supabase_key');
+if(savedKey)$('publicKey').value=savedKey;
 
-  $('clearBtn').addEventListener('click', () => {
-    localStorage.removeItem('hortibom_supabase_url');
-    localStorage.removeItem('hortibom_supabase_key');
-
-    $('projectUrl').value = '';
-    $('publicKey').value = '';
-    client = null;
-
-    $('login').classList.add('hidden');
-    showProducts(false);
-
-    showStatus('Configuração local apagada. Informe novamente a URL e a chave pública.');
-  });
-
-  const savedUrl = localStorage.getItem('hortibom_supabase_url');
-  const savedKey = localStorage.getItem('hortibom_supabase_key');
-
-  if (savedUrl) $('projectUrl').value = savedUrl;
-  if (savedKey) $('publicKey').value = savedKey;
-
-  if (savedUrl && savedKey) {
-    showStatus('Configuração encontrada neste navegador. Toque em “Conectar ao Supabase”.');
-  }
+if(savedKey)status('Chave pública encontrada. Toque em Conectar ao Supabase.');
 })();
 </script>
 </body>
