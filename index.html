@@ -178,7 +178,10 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <hr>
 <h3>Resumo do caixa</h3>
 <div id="resumoCaixa" class="muted"></div>
-<button class="danger" onclick="fecharCaixa()">Fechar caixa</button>
+<label>Dinheiro contado no caixa (R$)</label>
+<input id="valorContadoCaixa" type="number" min="0" step="0.01" placeholder="Informe o valor contado" oninput="atualizarPreviaConferencia()">
+<div id="conferenciaCaixa" class="status">Informe o dinheiro contado para conferir a diferença.</div>
+<button class="danger" onclick="fecharCaixa()">Confirmar fechamento do caixa</button>
 </div>
 </section>
 
@@ -297,6 +300,7 @@ let carrinho=[];
 let sessaoCaixa=null;
 let fornecedores=[];
 let carrinhoCompra=[];
+let valorEsperadoAtual=0;
 
 const dinheiro=v=>Number(v||0).toLocaleString("pt-BR",{
 style:"currency",
@@ -722,63 +726,47 @@ document.getElementById("resumoCaixa").innerHTML=`
 <p>Retiradas: ${dinheiro(retiradas)}</p>
 <hr>
 <p>Dinheiro esperado no caixa: <strong>${dinheiro(esperado)}</strong></p>`;
+valorEsperadoAtual=esperado;
+atualizarPreviaConferencia();
 
 }catch(e){
 aviso("Erro ao calcular resumo: "+e.message,true);
 }
 }
 
+function atualizarPreviaConferencia(){
+const campo=document.getElementById("valorContadoCaixa");
+const area=document.getElementById("conferenciaCaixa");
+if(!campo||!area)return;
+if(campo.value===""){area.textContent="Informe o dinheiro contado para conferir a diferença.";return;}
+const contado=Number(campo.value);
+if(!Number.isFinite(contado)||contado<0){area.textContent="Informe um valor válido.";return;}
+const diferenca=contado-valorEsperadoAtual;
+const situacao=Math.abs(diferenca)<0.005?"Caixa conferido: sem diferença.":diferenca>0?"Sobra no caixa: ":"Falta no caixa: ";
+area.textContent=situacao+dinheiro(Math.abs(diferenca));
+}
 async function fecharCaixa(){
 if(!sessaoCaixa)return;
-
 try{
 const {vendas,mov}=await dadosCaixa();
-
-const din=vendas
-.filter(x=>x.pagamento==="dinheiro")
-.reduce((s,x)=>s+Number(x.total),0);
-
-const ent=mov
-.filter(x=>x.tipo==="entrada")
-.reduce((s,x)=>s+Number(x.valor),0);
-
-const ret=mov
-.filter(x=>x.tipo==="retirada")
-.reduce((s,x)=>s+Number(x.valor),0);
-
+const din=vendas.filter(x=>x.pagamento==="dinheiro").reduce((s,x)=>s+Number(x.total),0);
+const ent=mov.filter(x=>x.tipo==="entrada").reduce((s,x)=>s+Number(x.valor),0);
+const ret=mov.filter(x=>x.tipo==="retirada").reduce((s,x)=>s+Number(x.valor),0);
 const esperado=Number(sessaoCaixa.valor_inicial)+din+ent-ret;
-
-const conferido=prompt("Dinheiro contado no caixa (R$):",esperado.toFixed(2));
-
-if(conferido===null)return;
-
-const valorFinal=Number(conferido);
-
-if(!Number.isFinite(valorFinal)||valorFinal<0){
-return aviso("Valor contado inválido.",true);
-}
-
-if(!confirm("Confirma o fechamento do caixa?"))return;
-
-const {error}=await db.from("cash_sessions")
-.update({
-closed_by:usuario.id,
-valor_final:valorFinal,
-status:"fechado",
-closed_at:new Date().toISOString()
-})
-.eq("id",sessaoCaixa.id);
-
+const campo=document.getElementById("valorContadoCaixa");
+if(!campo.value)return aviso("Informe o dinheiro contado antes de fechar o caixa.",true);
+const valorFinal=Number(campo.value);
+if(!Number.isFinite(valorFinal)||valorFinal<0)return aviso("Valor contado inválido.",true);
+const diferenca=Number((valorFinal-esperado).toFixed(2));
+const confirmacao=diferenca===0?"O caixa está correto. Confirma o fechamento?":diferenca>0?"Há uma SOBRA de "+dinheiro(diferenca)+". Confirma o fechamento?":"Há uma FALTA de "+dinheiro(Math.abs(diferenca))+". Confirma o fechamento?";
+if(!confirm(confirmacao))return;
+const {error}=await db.from("cash_sessions").update({closed_by:usuario.id,valor_final:valorFinal,valor_esperado:Number(esperado.toFixed(2)),diferenca,status:"fechado",closed_at:new Date().toISOString()}).eq("id",sessaoCaixa.id);
 if(error)return aviso("Erro ao fechar caixa: "+error.message,true);
-
 sessaoCaixa=null;
+document.getElementById("valorContadoCaixa").value="";
 await consultarCaixa();
-
-aviso("Caixa fechado. Valor contado: "+dinheiro(valorFinal));
-
-}catch(e){
-aviso("Erro ao fechar caixa: "+e.message,true);
-}
+aviso("Caixa fechado. Contado: "+dinheiro(valorFinal)+" | Esperado: "+dinheiro(esperado)+" | Diferença: "+dinheiro(diferenca));
+}catch(e){aviso("Erro ao fechar caixa: "+e.message,true);}
 }
 
 function novoProduto(){
