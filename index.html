@@ -76,6 +76,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <button id="tabCaixa" onclick="mostrar('caixa')">Caixa</button>
 <button id="tabCompras" onclick="mostrar('compras')">Compras</button>
 <button id="tabDespesas" onclick="mostrar('despesas')">Despesas</button>
+<button id="tabRelatorio" onclick="mostrar('relatorio')">Relatório</button>
 </nav>
 
 <section id="telaProdutos">
@@ -213,6 +214,15 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <h2>Histórico de compras</h2>
 <button class="secondary" onclick="carregarCompras()">Atualizar histórico</button>
 <div id="historicoCompras" class="muted">Carregando...</div>
+</section>
+
+<section id="telaRelatorio" class="hidden">
+<h2>Relatório financeiro</h2>
+<div class="muted">Resumo do mês atual. Compras são aquisições de estoque e não equivalem automaticamente ao custo das mercadorias vendidas.</div>
+<label>Mês de referência</label>
+<input id="relatorioMes" type="month">
+<button onclick="carregarRelatorio()">Atualizar relatório</button>
+<div id="conteudoRelatorio" class="muted">Carregando relatório...</div>
 </section>
 
 <section id="telaDespesas" class="hidden">
@@ -359,6 +369,8 @@ await carregarFornecedores();
 await carregarCompras();
 document.getElementById("despesaData").value=new Date().toLocaleDateString("en-CA");
 await carregarDespesas();
+document.getElementById("relatorioMes").value=new Date().toLocaleDateString("en-CA").slice(0,7);
+await carregarRelatorio();
 }else{
 document.getElementById("telaDespesas").classList.add("hidden");
 document.getElementById("tabDespesas").classList.add("hidden");
@@ -369,7 +381,7 @@ aviso("Conectado ao HortiBom.");
 }
 
 function mostrar(tela){
-["Produtos","Vendas","Caixa","Compras","Despesas"].forEach(n=>{
+["Produtos","Vendas","Caixa","Compras","Despesas","Relatorio"].forEach(n=>{
 document.getElementById("tela"+n).classList.add("hidden");
 document.getElementById("tab"+n).classList.remove("active");
 });
@@ -377,11 +389,13 @@ document.getElementById("tab"+n).classList.remove("active");
 const n=tela.charAt(0).toUpperCase()+tela.slice(1);
 if(tela==="compras"&&!admin())return aviso("Somente o administrador pode acessar compras.",true);
 if(tela==="despesas"&&!admin())return aviso("Somente o administrador pode acessar despesas.",true);
+if(tela==="relatorio"&&!admin())return aviso("Somente o administrador pode acessar o relatório.",true);
 
 document.getElementById("tela"+n).classList.remove("hidden");
 document.getElementById("tab"+n).classList.add("active");
 if(tela==="compras")carregarProdutosCompra();
 if(tela==="despesas")carregarDespesas();
+if(tela==="relatorio")carregarRelatorio();
 }
 
 async function carregarProdutosCompra(){
@@ -936,6 +950,42 @@ area.appendChild(div);
 if(!data?.length)area.textContent="Nenhuma compra registrada.";
 }
 
+
+
+async function carregarRelatorio(){
+if(!admin())return;
+const area=document.getElementById("conteudoRelatorio");
+const mes=document.getElementById("relatorioMes").value;
+if(!mes){area.textContent="Selecione o mês do relatório.";return;}
+const [ano,numero]=mes.split("-").map(Number);
+const inicio=ano+"-"+String(numero).padStart(2,"0")+"-01";
+const proximo=new Date(ano,numero,1).toLocaleDateString("en-CA");
+area.textContent="Calculando...";
+try{
+const [v,p,d]=await Promise.all([
+db.from("sales").select("total,status,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
+]);
+if(v.error)throw v.error;
+if(p.error)throw p.error;
+if(d.error)throw d.error;
+const vendas=(v.data||[]).filter(x=>!x.status||["concluida","concluido","finalizada"].includes(x.status));
+const faturamento=vendas.reduce((s,x)=>s+Number(x.total||0),0);
+const compras=(p.data||[]).reduce((s,x)=>s+Number(x.total||0),0);
+const despesas=(d.data||[]).reduce((s,x)=>s+Number(x.valor||0),0);
+const saidas=compras+despesas;
+area.innerHTML=
+"<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
+"<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s)</div></div>"+
+"<div class='product'><div class='row'><span>Despesas operacionais</span><strong>"+dinheiro(despesas)+"</strong></div><div class='small'>"+(d.data||[]).length+" despesa(s)</div></div>"+
+"<div class='product'><div class='row'><strong>Receita menos despesas</strong><strong>"+dinheiro(faturamento-despesas)+"</strong></div></div>"+
+"<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
+"<div class='status'>Este resumo ainda não representa o lucro líquido. Para calcular o lucro corretamente, precisamos registrar o custo de cada produto no momento da venda. Compras de estoque podem permanecer no estoque e não devem ser descontadas integralmente como custo das vendas.</div>";
+}catch(e){
+area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
+}
+}
 
 async function salvarDespesa(){
 if(!admin())return aviso("Somente o administrador pode registrar despesas.",true);
