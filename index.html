@@ -963,14 +963,14 @@ const proximo=new Date(ano,numero,1).toLocaleDateString("en-CA");
 area.textContent="Calculando...";
 try{
 const [v,p,d]=await Promise.all([
-db.from("sales").select("total,status,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("sales").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
 db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
 db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
 ]);
 if(v.error)throw v.error;
 if(p.error)throw p.error;
 if(d.error)throw d.error;
-const vendas=(v.data||[]).filter(x=>!x.status||["concluida","concluido","finalizada"].includes(x.status));
+const vendas=v.data||[];
 const faturamento=vendas.reduce((s,x)=>s+Number(x.total||0),0);
 const compras=(p.data||[]).reduce((s,x)=>s+Number(x.total||0),0);
 const despesas=(d.data||[]).reduce((s,x)=>s+Number(x.valor||0),0);
