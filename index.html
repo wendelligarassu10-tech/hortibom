@@ -75,6 +75,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <button id="tabVendas" onclick="mostrar('vendas')">Vendas</button>
 <button id="tabCaixa" onclick="mostrar('caixa')">Caixa</button>
 <button id="tabCompras" onclick="mostrar('compras')">Compras</button>
+<button id="tabDespesas" onclick="mostrar('despesas')">Despesas</button>
 </nav>
 
 <section id="telaProdutos">
@@ -214,6 +215,37 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <div id="historicoCompras" class="muted">Carregando...</div>
 </section>
 
+<section id="telaDespesas" class="hidden">
+<h2>Despesas do negócio</h2>
+<div class="muted">Registre aluguel, energia, água, salários, transporte, embalagens e outras despesas.</div>
+<label>Descrição</label>
+<input id="despesaDescricao" maxlength="150" placeholder="Ex.: Conta de energia">
+<label>Categoria</label>
+<select id="despesaCategoria">
+<option value="Aluguel">Aluguel</option>
+<option value="Energia e água">Energia e água</option>
+<option value="Salários">Salários</option>
+<option value="Transporte">Transporte</option>
+<option value="Embalagens">Embalagens</option>
+<option value="Manutenção">Manutenção</option>
+<option value="Impostos e taxas">Impostos e taxas</option>
+<option value="Outras">Outras</option>
+</select>
+<label>Valor (R$)</label>
+<input id="despesaValor" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Data da despesa</label>
+<input id="despesaData" type="date">
+<label>Observações</label>
+<input id="despesaObs" maxlength="250" placeholder="Opcional">
+<button id="botaoSalvarDespesa" onclick="salvarDespesa()">Registrar despesa</button>
+<hr>
+<h3>Resumo das despesas deste mês</h3>
+<div id="resumoDespesas" class="total">R$ 0,00</div>
+<h3>Despesas registradas</h3>
+<button class="secondary" onclick="carregarDespesas()">Atualizar despesas</button>
+<div id="listaDespesas" class="muted">Carregando...</div>
+</section>
+
 <section>
 <h2>Histórico de vendas</h2>
 <button class="secondary" onclick="carregarVendas()">Atualizar histórico</button>
@@ -325,7 +357,11 @@ if(admin()){
 document.getElementById("botaoNovoFornecedor").classList.remove("hidden");
 await carregarFornecedores();
 await carregarCompras();
+document.getElementById("despesaData").value=new Date().toLocaleDateString("en-CA");
+await carregarDespesas();
 }else{
+document.getElementById("telaDespesas").classList.add("hidden");
+document.getElementById("tabDespesas").classList.add("hidden");
 document.getElementById("telaCompras").classList.add("hidden");
 }
 
@@ -333,17 +369,19 @@ aviso("Conectado ao HortiBom.");
 }
 
 function mostrar(tela){
-["Produtos","Vendas","Caixa","Compras"].forEach(n=>{
+["Produtos","Vendas","Caixa","Compras","Despesas"].forEach(n=>{
 document.getElementById("tela"+n).classList.add("hidden");
 document.getElementById("tab"+n).classList.remove("active");
 });
 
 const n=tela.charAt(0).toUpperCase()+tela.slice(1);
 if(tela==="compras"&&!admin())return aviso("Somente o administrador pode acessar compras.",true);
+if(tela==="despesas"&&!admin())return aviso("Somente o administrador pode acessar despesas.",true);
 
 document.getElementById("tela"+n).classList.remove("hidden");
 document.getElementById("tab"+n).classList.add("active");
 if(tela==="compras")carregarProdutosCompra();
+if(tela==="despesas")carregarDespesas();
 }
 
 async function carregarProdutosCompra(){
@@ -896,6 +934,68 @@ div.innerHTML="<strong>Compra #"+escapar(c.id)+" — "+dinheiro(c.total)+"</stro
 area.appendChild(div);
 }
 if(!data?.length)area.textContent="Nenhuma compra registrada.";
+}
+
+
+async function salvarDespesa(){
+if(!admin())return aviso("Somente o administrador pode registrar despesas.",true);
+const descricao=document.getElementById("despesaDescricao").value.trim();
+const categoria=document.getElementById("despesaCategoria").value;
+const valor=Number(document.getElementById("despesaValor").value);
+const data_despesa=document.getElementById("despesaData").value;
+const observacoes=document.getElementById("despesaObs").value.trim();
+if(!descricao)return aviso("Informe a descrição da despesa.",true);
+if(!Number.isFinite(valor)||valor<=0)return aviso("Informe um valor maior que zero.",true);
+if(!data_despesa)return aviso("Informe a data da despesa.",true);
+const botao=document.getElementById("botaoSalvarDespesa");
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+const {error}=await db.from("expenses").insert({
+usuario_id:usuario.id,descricao,categoria,valor,data_despesa,observacoes:observacoes||null
+});
+if(error)throw error;
+document.getElementById("despesaDescricao").value="";
+document.getElementById("despesaValor").value="";
+document.getElementById("despesaObs").value="";
+await carregarDespesas();
+aviso("Despesa registrada com sucesso.");
+}catch(e){
+aviso("Não foi possível registrar a despesa: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;botao.textContent="Registrar despesa";
+}
+}
+
+async function carregarDespesas(){
+if(!admin())return;
+const area=document.getElementById("listaDespesas");
+area.textContent="Carregando despesas...";
+const inicio=new Date();
+inicio.setDate(1);
+const primeiroDia=inicio.toLocaleDateString("en-CA");
+try{
+const {data,error}=await db.from("expenses")
+.select("id,descricao,categoria,valor,data_despesa,observacoes,created_at")
+.order("data_despesa",{ascending:false})
+.order("created_at",{ascending:false})
+.limit(100);
+if(error)throw error;
+const despesas=data||[];
+const totalMes=despesas
+.filter(d=>d.data_despesa>=primeiroDia&&d.data_despesa<=new Date().toLocaleDateString("en-CA"))
+.reduce((s,d)=>s+Number(d.valor),0);
+document.getElementById("resumoDespesas").textContent=dinheiro(totalMes);
+area.innerHTML="";
+for(const d of despesas){
+const div=document.createElement("div");
+div.className="product";
+div.innerHTML="<div class='row'><strong>"+escapar(d.descricao)+"</strong><strong>"+dinheiro(d.valor)+"</strong></div><div class='muted'>"+escapar(d.categoria)+" · "+new Date(d.data_despesa+"T12:00:00").toLocaleDateString("pt-BR")+"</div>"+(d.observacoes?"<div class='small'>"+escapar(d.observacoes)+"</div>":"");
+area.appendChild(div);
+}
+if(!despesas.length)area.textContent="Nenhuma despesa registrada.";
+}catch(e){
+area.textContent="Não foi possível carregar despesas: "+(e.message||String(e));
+}
 }
 
 async function carregarVendas(){
