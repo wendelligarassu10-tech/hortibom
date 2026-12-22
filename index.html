@@ -958,8 +958,10 @@ const area=document.getElementById("conteudoRelatorio");
 const mes=document.getElementById("relatorioMes").value;
 if(!mes){area.textContent="Selecione o mês do relatório.";return;}
 const [ano,numero]=mes.split("-").map(Number);
-const inicio=ano+"-"+String(numero).padStart(2,"0")+"-01";
-const proximo=new Date(ano,numero,1).toLocaleDateString("en-CA");
+const inicio=String(ano)+"-"+String(numero).padStart(2,"0")+"-01";
+const anoProximo=numero===12?ano+1:ano;
+const mesProximo=numero===12?1:numero+1;
+const proximo=String(anoProximo)+"-"+String(mesProximo).padStart(2,"0")+"-01";
 area.textContent="Calculando...";
 try{
 const [v,p,d]=await Promise.all([
