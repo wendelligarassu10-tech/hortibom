@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#287443">
+<title>HortiBom | Gestão</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--verde:#287443;--verde-escuro:#174d2c;--vermelho:#d93636;--amarelo:#ffd43b;--fundo:#f5f7f2;--texto:#26352a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:Arial,sans-serif}
+header{background:var(--verde);color:white;padding:24px 20px;border-bottom:7px solid var(--amarelo)}
+header h1{margin:0 0 6px;font-size:32px}
+header p{margin:0;font-size:18px}
+.banner-teste{background:#fff0b3;color:#5b4300;border:2px solid #e0b52d;border-radius:12px;padding:13px 15px;margin:14px 0;font-weight:bold;text-align:center;line-height:1.4}\nmain{max-width:850px;margin:20px auto;padding:0 14px}
+section{background:white;border:1px solid #dce5dc;border-radius:18px;padding:18px;margin-bottom:16px}
+h2{font-size:22px;margin:0 0 16px}
+h3{margin:0 0 8px}
+label{display:block;font-weight:bold;margin:12px 0 6px}
+input,select{width:100%;padding:14px;border:1px solid #cbd6ca;border-radius:10px;font-size:16px;background:white;color:var(--texto)}
+button{width:100%;padding:14px;border:0;border-radius:11px;background:var(--verde);color:white;font-size:16px;font-weight:bold;margin-top:10px}
+button.secondary{background:#fff3b8;color:#3e3510}
+button.danger{background:var(--vermelho)}
+button:disabled{opacity:.5}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+nav button{font-size:14px;padding:13px 4px;margin:0}
+nav button.active{background:var(--verde-escuro);outline:3px solid var(--amarelo)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.product{padding:13px 0;border-bottom:1px solid #e1e8e1}
+.muted{color:#68766b;line-height:1.45}
+.small{font-size:13px;color:#68766b}
+.status{padding:12px;border-radius:10px;background:#fff3b8;margin:10px 0;line-height:1.4}
+.error{background:#fbeaea;color:#922d2d}
+.success{background:#e8f4e9;color:#285b32}
+.hidden{display:none!important}
+.total{font-size:24px;font-weight:bold;text-align:right;margin:16px 0;color:var(--verde-escuro)}
+footer{padding:15px 4px 30px}
+hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🍉 HortiBom</h1>
+<p>Fresquinho todo dia!</p>
+</header>
+
+<main>
+<div id="status" class="status">Conectando ao Supabase...</div>
+
+<section id="login">
+<h2>Entrar no HortiBom</h2>
+<label>E-mail</label>
+<input id="email" type="email" placeholder="Seu e-mail" autocomplete="username">
+<label>Senha</label>
+<input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password">
+<button onclick="entrar()">Entrar</button>
+</section>
+
+<div id="app" class="hidden">\n
+
+<section>
+<div class="row">
+<div>
+<strong id="nomeUsuario">Usuário</strong>
+<div class="small" id="perfilUsuario"></div>
+</div>
+<button class="secondary" style="width:auto;margin:0" onclick="sair()">Sair</button>
+</div>
+</section>
+
+<nav>
+<button id="tabProdutos" class="active" onclick="mostrar('produtos')">Produtos</button>
+<button id="tabVendas" onclick="mostrar('vendas')">Vendas</button>
+<button id="tabCaixa" onclick="mostrar('caixa')">Caixa</button>
+<button id="tabCompras" onclick="mostrar('compras')">Compras</button>
+<button id="tabDespesas" onclick="mostrar('despesas')">Despesas</button>
+<button id="tabRelatorio" onclick="mostrar('relatorio')">Relatório</button>
+</nav>
+
+<section id="telaProdutos">
+<h2>Produtos cadastrados</h2>
+<div id="formProdutoAdmin" class="hidden">
+<hr>
+<h3 id="tituloFormProduto">Cadastrar produto</h3>
+<input id="produtoIdEdicao" type="hidden">
+<label>Nome do produto</label>
+<input id="novoProdutoNome" maxlength="100" placeholder="Ex.: Banana prata">
+<label>Unidade de venda</label>
+<select id="novoProdutoUnidade">
+<option value="kg">kg</option>
+<option value="unidade">unidade</option>
+<option value="palma">palma</option>
+<option value="fatia">fatia</option>
+</select>
+<label>Preço de venda (R$)</label>
+<input id="novoProdutoPreco" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Custo de compra (R$)</label>
+<input id="novoProdutoCusto" type="number" min="0" step="0.01" placeholder="0,00">
+<label>Estoque atual</label>
+<input id="novoProdutoEstoque" type="number" min="0" step="0.001" value="0">
+<label>Estoque mínimo</label>
+<input id="novoProdutoMinimo" type="number" min="0" step="0.001" value="0">
+<button onclick="salvarProduto()">Salvar produto</button>
+<button class="secondary" onclick="limparFormProduto()">Cancelar</button>
+</div>
+<button id="botaoNovoProduto" class="secondary hidden" onclick="novoProduto()">+ Cadastrar produto</button>
+<button class="secondary" onclick="carregarProdutos()">Atualizar produtos</button>
+<div id="resumoEstoque" class="product muted">Calculando resumo do estoque...</div>
+<div id="alertaReposicao" class="status hidden"></div>
+<div id="listaProdutos">Carregando...</div>
+
+<div id="adminEstoque" class="hidden">
+<hr>
+<h3>Entrada de estoque</h3>
+<label>Produto</label>
+<select id="produtoEntrada"></select>
+<label>Quantidade recebida</label>
+<input id="quantidadeEntrada" type="number" min="0.001" step="0.001">
+<button onclick="adicionarEstoque()">Registrar entrada</button>
+</div>
+</section>
+
+<section id="telaVendas" class="hidden">
+<h2>Registrar venda</h2>
+<div class="muted">Selecione os produtos e informe as quantidades.</div>
+
+<label>Produto</label>
+<select id="produtoVenda"></select>
+
+<label>Quantidade</label>
+<input id="quantidadeVenda" type="number" min="0.001" step="0.001" value="1">
+
+<button class="secondary" onclick="adicionarCarrinho()">Adicionar ao carrinho</button>
+
+<h3 style="margin-top:20px">Carrinho</h3>
+<div id="carrinho"></div>
+<div class="total" id="totalVenda">Total: R$ 0,00</div>
+
+<label>Forma de pagamento</label>
+<select id="pagamento">
+<option value="pix">Pix</option>
+<option value="dinheiro">Dinheiro</option>
+<option value="cartao">Cartão</option>
+</select>
+
+<button onclick="finalizarVenda()">Confirmar venda</button>
+<div id="resultadoVenda" class="status hidden"></div>
+</section>
+
+<section id="telaCaixa">
+<h2>Controle de caixa</h2>
+<div id="situacaoCaixa" class="status">Consultando caixa...</div>
+
+<div id="caixaFechado">
+<label>Valor inicial do caixa (R$)</label>
+<input id="valorInicial" type="number" min="0" step="0.01" value="0">
+<button onclick="abrirCaixa()">Abrir caixa</button>
+</div>
+
+<div id="caixaAberto" class="hidden">
+<h3>Movimentação de caixa</h3>
+<label>Tipo</label>
+<select id="tipoMovimento">
+<option value="entrada">Entrada</option>
+<option value="retirada">Retirada</option>
+</select>
+
+<label>Valor (R$)</label>
+<input id="valorMovimento" type="number" min="0.01" step="0.01">
+
+<label>Descrição</label>
+<input id="descricaoMovimento" placeholder="Descrição da movimentação">
+
+<button class="secondary" onclick="registrarMovimento()">Registrar movimentação</button>
+
+<hr>
+<h3>Resumo do caixa</h3>
+<div id="resumoCaixa" class="muted"></div>
+<label>Dinheiro contado no caixa (R$)</label>
+<input id="valorContadoCaixa" type="number" min="0" step="0.01" placeholder="Informe o valor contado" oninput="atualizarPreviaConferencia()">
+<div id="conferenciaCaixa" class="status">Informe o dinheiro contado para conferir a diferença.</div>
+<button class="danger" onclick="fecharCaixa()">Confirmar fechamento do caixa</button>
+</div>
+<hr>
+<h3>Histórico de fechamentos</h3>
+<button class="secondary" onclick="carregarFechamentos()">Atualizar fechamentos</button>
+<div id="historicoFechamentos" class="muted">Carregando fechamentos...</div>
+</section>
+
+<section id="telaCompras" class="hidden">
+<h2>Fornecedores</h2>
+<div id="formFornecedorAdmin" class="hidden">
+<label>Nome do fornecedor</label>
+<input id="fornecedorNome" maxlength="120" placeholder="Nome do fornecedor">
+<label>Telefone</label>
+<input id="fornecedorTelefone" maxlength="40" placeholder="Telefone/WhatsApp">
+<label>Observações</label>
+<input id="fornecedorObs" maxlength="250" placeholder="Observações">
+<button onclick="salvarFornecedor()">Salvar fornecedor</button>
+<button class="secondary" onclick="cancelarFornecedor()">Cancelar</button>
+</div>
+<button id="botaoNovoFornecedor" class="secondary hidden" onclick="novoFornecedor()">+ Cadastrar fornecedor</button>
+<div id="listaFornecedores" class="muted">Carregando fornecedores...</div>
+<hr>
+<h2>Lista de reposição</h2>
+<div class="muted">Monte uma lista dos produtos que deseja comprar. Ela não altera o estoque nem registra uma compra.</div>
+<label>Produto</label><select id="reposicaoProduto"></select>
+<label>Quantidade desejada</label><input id="reposicaoQuantidade" type="number" min="0.001" step="0.001" placeholder="Quantidade">
+<button class="secondary" onclick="adicionarListaReposicao()">Adicionar à lista</button>
+<div id="itensListaReposicao" class="muted">Nenhum produto na lista.</div>
+<button class="secondary" onclick="prepararCompraDaLista()">Preparar compra com esta lista</button>
+<button class="secondary" onclick="copiarListaReposicao()">Copiar lista de reposição</button>
+<button class="danger" onclick="limparListaReposicao()">Limpar lista</button>
+<hr>
+<h2>Registrar compra</h2>
+<label>Fornecedor</label>
+<select id="compraFornecedor"><option value="">Sem fornecedor</option></select>
+<label>Produto</label>
+<select id="compraProduto"></select>
+<label>Quantidade comprada</label>
+<input id="compraQuantidade" type="number" min="0.001" step="0.001" placeholder="0">
+<label>Custo unitário (R$)</label>
+<input id="compraCusto" type="number" min="0" step="0.01" placeholder="0,00">
+<button class="secondary" onclick="adicionarItemCompra()">Adicionar produto à compra</button>
+<div id="itensCompra"></div>
+<div class="total" id="totalCompra">Total: R$ 0,00</div>
+<label>Observações da compra</label>
+<input id="compraObs" maxlength="250" placeholder="Ex.: compra da feira">
+<button id="botaoRegistrarCompra" onclick="registrarCompra()">Registrar compra e atualizar estoque</button>
+<hr>
+<h2>Histórico de compras</h2>
+<button class="secondary" onclick="carregarCompras()">Atualizar histórico</button>
+<div id="historicoCompras" class="muted">Carregando...</div>
+</section>
+
+<section id="telaRelatorio" class="hidden">
+<h2>Relatório financeiro</h2>
+<div class="muted">Resumo do mês atual. Compras são aquisições de estoque e não equivalem automaticamente ao custo das mercadorias vendidas.</div>
+<label>Mês de referência</label>
+<input id="relatorioMes" type="month">
+<button onclick="carregarRelatorio()">Atualizar relatório</button>
+<div id="conteudoRelatorio" class="muted">Carregando relatório...</div>
+</section>
+
+<section id="telaDespesas" class="hidden">
+<h2>Despesas do negócio</h2>
+<div class="muted">Registre aluguel, energia, água, salários, transporte, embalagens e outras despesas.</div>
+<label>Descrição</label>
+<input id="despesaDescricao" maxlength="150" placeholder="Ex.: Conta de energia">
+<label>Categoria</label>
+<select id="despesaCategoria">
+<option value="Aluguel">Aluguel</option>
+<option value="Energia e água">Energia e água</option>
+<option value="Salários">Salários</option>
+<option value="Transporte">Transporte</option>
+<option value="Embalagens">Embalagens</option>
+<option value="Manutenção">Manutenção</option>
+<option value="Impostos e taxas">Impostos e taxas</option>
+<option value="Outras">Outras</option>
+</select>
+<label>Valor (R$)</label>
+<input id="despesaValor" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Data da despesa</label>
+<input id="despesaData" type="date">
+<label>Observações</label>
+<input id="despesaObs" maxlength="250" placeholder="Opcional">
+<button id="botaoSalvarDespesa" onclick="salvarDespesa()">Registrar despesa</button>
+<hr>
+<h3>Resumo das despesas deste mês</h3>
+<div id="resumoDespesas" class="total">R$ 0,00</div>
+<h3>Despesas registradas</h3>
+<button class="secondary" onclick="carregarDespesas()">Atualizar despesas</button>
+<div id="listaDespesas" class="muted">Carregando...</div>
+</section>
+
+<section>
+<h2>Histórico de vendas</h2>
+<button class="secondary" onclick="carregarVendas()">Atualizar histórico</button>
+<div id="historicoVendas"></div>
+</section>
+</div>
+
+<footer class="muted">
+HortiBom — sistema oficial de gestão.
+</footer>
+</main>
+
+<script>
+/* CONFIGURAÇÃO SUPABASE */
+const SUPABASE_URL = "https://gaemrcrtlkyxxdhscfdp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_aeosBiq94n6ZAgohOwGJJg_OTdzVT34";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_ANON_KEY
+);
+
+let usuario=null;
+let perfil=null;
+let produtos=[];
+let carrinho=[];
+let sessaoCaixa=null;
+let fornecedores=[];
+let carrinhoCompra=[];
+let valorEsperadoAtual=0;
+
+const dinheiro=v=>Number(v||0).toLocaleString("pt-BR",{
+style:"currency",
+currency:"BRL"
+});
+
+function aviso(msg,erro=false){
+const el=document.getElementById("status");
+el.textContent=msg;
+el.className="status "+(erro?"error":"success");
+}
+
+function admin(){
+return !!perfil && perfil.role==="admin";
+}
+
+function escapar(v){
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
+
+async function entrar(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("senha").value;
+
+if(!email||!password)return aviso("Informe e-mail e senha.",true);
+
+aviso("Entrando...");
+
+const {data,error}=await db.auth.signInWithPassword({
+email,
+password
+});
+
+if(error)return aviso(error.message,true);
+
+await iniciar(data.user);
+}
+
+async function sair(){
+await db.auth.signOut();
+location.reload();
+}
+
+async function iniciar(user){
+usuario=user;
+
+const {data,error}=await db.from("profiles")
+.select("id,nome,role")
+.eq("id",user.id)
+.single();
+
+if(error||!data){
+return aviso("Não foi possível carregar seu perfil: "+(error?.message||""),true);
+}
+
+perfil=data;
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("app").classList.remove("hidden");
+document.getElementById("nomeUsuario").textContent=data.nome||user.email;
+document.getElementById("perfilUsuario").textContent=
+data.role==="admin"?"Administrador":"Operador";
+
+document.getElementById("adminEstoque")
+.classList.toggle("hidden",!admin());
+document.getElementById("formProdutoAdmin").classList.add("hidden");
+document.getElementById("botaoNovoProduto").classList.toggle("hidden",!admin());
+
+await carregarProdutos();
+await carregarProdutosCompra();
+await consultarCaixa();
+await carregarFechamentos();
+await carregarVendas();
+if(admin()){
+document.getElementById("botaoNovoFornecedor").classList.remove("hidden");
+await carregarFornecedores();
+await carregarCompras();
+document.getElementById("despesaData").value=new Date().toLocaleDateString("en-CA");
+await carregarDespesas();
+document.getElementById("relatorioMes").value=new Date().toLocaleDateString("en-CA").slice(0,7);
+await carregarRelatorio();
+}else{
+document.getElementById("telaDespesas").classList.add("hidden");
+document.getElementById("tabDespesas").classList.add("hidden");
+document.getElementById("telaCompras").classList.add("hidden");
+}
+
+aviso("Conectado ao HortiBom.");
+}
+
+function mostrar(tela){
+["Produtos","Vendas","Caixa","Compras","Despesas","Relatorio"].forEach(n=>{
+document.getElementById("tela"+n).classList.add("hidden");
+document.getElementById("tab"+n).classList.remove("active");
+});
+
+const n=tela.charAt(0).toUpperCase()+tela.slice(1);
+if(tela==="compras"&&!admin())return aviso("Somente o administrador pode acessar compras.",true);
+if(tela==="despesas"&&!admin())return aviso("Somente o administrador pode acessar despesas.",true);
+if(tela==="relatorio"&&!admin())return aviso("Somente o administrador pode acessar o relatório.",true);
+
+document.getElementById("tela"+n).classList.remove("hidden");
+document.getElementById("tab"+n).classList.add("active");
+if(tela==="compras")carregarProdutosCompra();
+if(tela==="despesas")carregarDespesas();
+if(tela==="relatorio")carregarRelatorio();
+}
+
+async function carregarProdutosCompra(){
+if(!admin())return;
+const sel=document.getElementById("compraProduto");
+sel.innerHTML='<option value="">Carregando produtos...</option>';
+const {data,error}=await db.from("products")
+.select("id,nome,unidade,ativo")
+.order("nome");
+if(error){
+sel.innerHTML='<option value="">Erro ao carregar produtos</option>';
+aviso("Erro ao carregar produtos para compra: "+error.message,true);
+return;
+}
+const lista=data||[];
+sel.innerHTML="";
+if(!lista.length){
+sel.innerHTML='<option value="">Nenhum produto cadastrado</option>';
+aviso("Não há produtos cadastrados na tabela products.",true);
+return;
+}
+for(const p of lista){
+const op=document.createElement("option");
+op.value=String(p.id);
+op.textContent=p.nome+" — "+(p.unidade||"unidade")+(p.ativo===false?" (inativo)":"");
+sel.appendChild(op);
+}
+}
+async function carregarProdutos(){
+const {data,error}=await db.from("products")
+.select("id,nome,unidade,preco_venda,custo_unitario,estoque,estoque_minimo,ativo")
+.eq("ativo",true)
+.order("nome");
+
+if(error)return aviso("Erro ao carregar produtos: "+error.message,true);
+
+produtos=data||[];
+
+const resumo=document.getElementById("resumoEstoque");
+const valorCusto=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.custo_unitario||0),0);
+const valorVenda=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.preco_venda||0),0);
+const baixoCount=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
+const reposicao=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0));
+const alerta=document.getElementById("alertaReposicao");
+alerta.classList.remove("hidden");
+alerta.innerHTML=reposicao.length ? "<strong>⚠️ Atenção: "+reposicao.length+" produto(s) precisam de reposição</strong>"+reposicao.map(p=>"<div><strong>"+escapar(p.nome)+"</strong> — "+Number(p.estoque||0).toLocaleString("pt-BR")+" "+escapar(p.unidade||"unidade")+" (mínimo: "+Number(p.estoque_minimo||0).toLocaleString("pt-BR")+")</div>").join("") : "<strong>✓ Estoque em dia</strong><div class=\"small\">Nenhum produto atingiu o estoque mínimo.</div>";
+resumo.innerHTML="<strong>Resumo do estoque</strong><div class=row><span>Produtos ativos</span><strong>"+produtos.length+"</strong></div><div class=row><span>Produtos com estoque baixo</span><strong>"+baixoCount+"</strong></div><div class=row><span>Valor de custo do estoque</span><strong>"+dinheiro(valorCusto)+"</strong></div><div class=row><span>Valor potencial de venda</span><strong>"+dinheiro(valorVenda)+"</strong></div><div class=small>Diferença potencial entre venda e custo: "+dinheiro(valorVenda-valorCusto)+". Estimativa pelo custo médio cadastrado.</div>";
+
+const lista=document.getElementById("listaProdutos");
+lista.innerHTML="";
+
+produtos.forEach(p=>{
+const item=document.createElement("div");
+item.className="product";
+
+const baixo=Number(p.estoque)<=Number(p.estoque_minimo);
+
+item.innerHTML=`
+<div class="row">
+<strong>${escapar(p.nome)}</strong>
+<strong>${dinheiro(p.preco_venda)}</strong>
+</div>
+<div class="${baixo?"error":"muted"}">
+Estoque: ${Number(p.estoque).toLocaleString("pt-BR")}
+${escapar(p.unidade)}
+${baixo?"— Estoque baixo":""}
+</div>
+<div class="small">Custo médio: ${dinheiro(p.custo_unitario)} | Margem bruta estimada: ${Number(p.preco_venda)>0?((Number(p.preco_venda)-Number(p.custo_unitario||0))/Number(p.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</div>
+${admin()?'<button class="secondary" onclick="editarProduto('+Number(p.id)+')">Editar produto</button>':''}`;
+
+lista.appendChild(item);
+});
+
+["produtoVenda","produtoEntrada","compraProduto","reposicaoProduto"].forEach(id=>{
+const select=document.getElementById(id);
+select.innerHTML="";
+
+produtos.forEach(p=>{
+const op=document.createElement("option");
+op.value=String(p.id);
+op.textContent=p.nome+" — "+dinheiro(p.preco_venda)+" / "+p.unidade;
+select.appendChild(op);
+});
+});
+}
+
+function adicionarCarrinho(){
+const id=Number(document.getElementById("produtoVenda").value);
+const quantidade=Number(document.getElementById("quantidadeVenda").value);
+
+const p=produtos.find(x=>Number(x.id)===id);
+
+if(!p||!Number.isFinite(quantidade)||quantidade<=0){
+return aviso("Selecione um produto e uma quantidade válida.",true);
+}
+
+const existente=carrinho.find(x=>x.product_id===id);
+const nova=(existente?.quantidade||0)+quantidade;
+
+if(nova>Number(p.estoque)){
+return aviso("Quantidade maior que o estoque disponível.",true);
+}
+
+if(existente){
+existente.quantidade=nova;
+}else{
+carrinho.push({
+product_id:id,
+quantidade,
+nome:p.nome,
+preco:Number(p.preco_venda)
+});
+}
+
+desenharCarrinho();
+aviso("Produto adicionado ao carrinho.");
+}
+
+function desenharCarrinho(){
+const area=document.getElementById("carrinho");
+area.innerHTML="";
+let total=0;
+
+carrinho.forEach((item,i)=>{
+const sub=item.quantidade*item.preco;
+total+=sub;
+
+const linha=document.createElement("div");
+linha.className="product";
+
+linha.innerHTML=`
+<div class="row">
+<div>
+<strong>${escapar(item.nome)}</strong>
+<div class="small">${item.quantidade} × ${dinheiro(item.preco)}</div>
+</div>
+<strong>${dinheiro(sub)}</strong>
+</div>
+<button class="danger" onclick="removerItem(${i})">Remover</button>`;
+
+area.appendChild(linha);
+});
+
+document.getElementById("totalVenda").textContent="Total: "+dinheiro(total);
+}
+
+function removerItem(i){
+carrinho.splice(i,1);
+desenharCarrinho();
+}
+
+async function finalizarVenda(){
+if(!sessaoCaixa)return aviso("Abra o caixa antes de registrar vendas.",true);
+if(!carrinho.length)return aviso("Adicione produtos à venda.",true);
+
+const pagamento=document.getElementById("pagamento").value;
+const total=carrinho.reduce((s,i)=>s+i.quantidade*i.preco,0);
+
+if(!confirm("Confirma a venda de "+dinheiro(total)+"?"))return;
+
+const botao=document.querySelector("#telaVendas button[onclick='finalizarVenda()']");
+botao.disabled=true;
+botao.textContent="Registrando...";
+
+try{
+/* product_id é BIGINT no banco: enviar número */
+const itens=carrinho.map(i=>({
+product_id:Number(i.product_id),
+quantidade:Number(i.quantidade)
+}));
+
+const {data,error}=await db.rpc("registrar_venda",{
+p_itens:itens,
+p_pagamento:pagamento
+});
+
+if(error)throw error;
+
+carrinho=[];
+desenharCarrinho();
+
+const resultado=document.getElementById("resultadoVenda");
+resultado.classList.remove("hidden");
+resultado.textContent="Venda registrada com sucesso. Número: "+data;
+
+await carregarProdutos();
+await consultarCaixa();
+await carregarVendas();
+
+aviso("Venda confirmada e estoque atualizado.");
+
+}catch(e){
+aviso("Não foi possível registrar a venda: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;
+botao.textContent="Confirmar venda";
+}
+}
+
+async function consultarCaixa(){
+const {data,error}=await db.from("cash_sessions")
+.select("*")
+.eq("status","aberto")
+.order("opened_at",{ascending:false})
+.limit(1);
+
+if(error)return aviso("Erro ao consultar caixa: "+error.message,true);
+
+sessaoCaixa=data?.[0]||null;
+
+document.getElementById("caixaFechado")
+.classList.toggle("hidden",!!sessaoCaixa);
+
+document.getElementById("caixaAberto")
+.classList.toggle("hidden",!sessaoCaixa);
+
+document.getElementById("situacaoCaixa").textContent=
+sessaoCaixa
+?"Caixa aberto desde "+new Date(sessaoCaixa.opened_at).toLocaleString("pt-BR")
+:"Caixa fechado.";
+
+if(sessaoCaixa)await atualizarResumo();
+}
+
+async function carregarFechamentos(){
+const area=document.getElementById("historicoFechamentos");
+if(!area)return;
+area.textContent="Carregando fechamentos...";
+try{
+const {data,error}=await db.from("cash_sessions")
+.select("id,opened_at,closed_at,valor_inicial,valor_final,valor_esperado,diferenca,status")
+.eq("status","fechado")
+.order("closed_at",{ascending:false})
+.limit(30);
+if(error)throw error;
+area.innerHTML="";
+for(const c of (data||[])){
+const div=document.createElement("div");
+div.className="product";
+const diferenca=Number((Number(c.valor_final||0)-Number(c.valor_esperado||0)).toFixed(2));
+const resultado=Math.abs(diferenca)<0.005?"Sem diferença":diferenca>0?"Sobra: "+dinheiro(diferenca):"Falta: "+dinheiro(Math.abs(diferenca));
+div.innerHTML="<strong>Fechamento #"+escapar(c.id)+"</strong><div class='muted'>"+new Date(c.closed_at).toLocaleString("pt-BR")+"</div><div class='small'>Abertura: "+dinheiro(c.valor_inicial)+" · Esperado: "+dinheiro(c.valor_esperado)+" · Contado: "+dinheiro(c.valor_final)+"</div><div class='small'><strong>"+resultado+"</strong></div>";
+area.appendChild(div);
+}
+if(!data?.length)area.textContent="Nenhum fechamento registrado ainda.";
+}catch(e){area.textContent="Não foi possível carregar fechamentos: "+(e.message||String(e));}
+}
+
+async function abrirCaixa(){
+const valor=Number(document.getElementById("valorInicial").value);
+
+if(!Number.isFinite(valor)||valor<0){
+return aviso("Valor inicial inválido.",true);
+}
+
+const {data,error}=await db.from("cash_sessions")
+.insert({
+opened_by:usuario.id,
+valor_inicial:valor,
+status:"aberto"
+})
+.select()
+.single();
+
+if(error)return aviso("Erro ao abrir caixa: "+error.message,true);
+
+sessaoCaixa=data;
+await consultarCaixa();
+aviso("Caixa aberto com sucesso.");
+}
+
+async function registrarMovimento(){
+if(!sessaoCaixa)return aviso("Não há caixa aberto.",true);
+
+const valor=Number(document.getElementById("valorMovimento").value);
+const tipo=document.getElementById("tipoMovimento").value;
+const descricao=document.getElementById("descricaoMovimento").value.trim();
+
+if(!Number.isFinite(valor)||valor<=0){
+return aviso("Informe um valor válido.",true);
+}
+
+const {error}=await db.from("cash_movements").insert({
+session_id:sessaoCaixa.id,
+usuario_id:usuario.id,
+tipo,
+valor,
+descricao
+});
+
+if(error)return aviso("Erro ao registrar movimentação: "+error.message,true);
+
+document.getElementById("valorMovimento").value="";
+document.getElementById("descricaoMovimento").value="";
+
+await atualizarResumo();
+aviso("Movimentação registrada.");
+}
+
+async function dadosCaixa(){
+const inicio=sessaoCaixa.opened_at;
+
+const [{data:vendas,error:e1},{data:mov,error:e2}]=await Promise.all([
+db.from("sales").select("total,pagamento,created_at").gte("created_at",inicio),
+db.from("cash_movements").select("tipo,valor").eq("session_id",sessaoCaixa.id)
+]);
+
+if(e1||e2)throw(e1||e2);
+
+return {vendas:vendas||[],mov:mov||[]};
+}
+
+async function atualizarResumo(){
+if(!sessaoCaixa)return;
+
+try{
+const {vendas,mov}=await dadosCaixa();
+const soma=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+
+const total=soma(vendas,x=>Number(x.total));
+const pix=soma(vendas.filter(x=>x.pagamento==="pix"),x=>Number(x.total));
+const din=soma(vendas.filter(x=>x.pagamento==="dinheiro"),x=>Number(x.total));
+const cartao=soma(vendas.filter(x=>x.pagamento==="cartao"),x=>Number(x.total));
+
+const entradas=soma(mov.filter(x=>x.tipo==="entrada"),x=>Number(x.valor));
+const retiradas=soma(mov.filter(x=>x.tipo==="retirada"),x=>Number(x.valor));
+
+const esperado=Number(sessaoCaixa.valor_inicial)+din+entradas-retiradas;
+
+document.getElementById("resumoCaixa").innerHTML=`
+<p>Vendas: <strong>${dinheiro(total)}</strong></p>
+<p>Pix: ${dinheiro(pix)}</p>
+<p>Dinheiro: ${dinheiro(din)}</p>
+<p>Cartão: ${dinheiro(cartao)}</p>
+<p>Entradas: ${dinheiro(entradas)}</p>
+<p>Retiradas: ${dinheiro(retiradas)}</p>
+<hr>
+<p>Dinheiro esperado no caixa: <strong>${dinheiro(esperado)}</strong></p>`;
+valorEsperadoAtual=esperado;
+atualizarPreviaConferencia();
+
+}catch(e){
+aviso("Erro ao calcular resumo: "+e.message,true);
+}
+}
+
+function atualizarPreviaConferencia(){
+const campo=document.getElementById("valorContadoCaixa");
+const area=document.getElementById("conferenciaCaixa");
+if(!campo||!area)return;
+if(campo.value===""){area.textContent="Informe o dinheiro contado para conferir a diferença.";return;}
+const contado=Number(campo.value);
+if(!Number.isFinite(contado)||contado<0){area.textContent="Informe um valor válido.";return;}
+const diferenca=contado-valorEsperadoAtual;
+const situacao=Math.abs(diferenca)<0.005?"Caixa conferido: sem diferença.":diferenca>0?"Sobra no caixa: ":"Falta no caixa: ";
+area.textContent=situacao+dinheiro(Math.abs(diferenca));
+}
+async function fecharCaixa(){
+if(!sessaoCaixa)return;
+try{
+const {vendas,mov}=await dadosCaixa();
+const din=vendas.filter(x=>x.pagamento==="dinheiro").reduce((s,x)=>s+Number(x.total),0);
+const ent=mov.filter(x=>x.tipo==="entrada").reduce((s,x)=>s+Number(x.valor),0);
+const ret=mov.filter(x=>x.tipo==="retirada").reduce((s,x)=>s+Number(x.valor),0);
+const esperado=Number(sessaoCaixa.valor_inicial)+din+ent-ret;
+const campo=document.getElementById("valorContadoCaixa");
+if(!campo.value)return aviso("Informe o dinheiro contado antes de fechar o caixa.",true);
+const valorFinal=Number(campo.value);
+if(!Number.isFinite(valorFinal)||valorFinal<0)return aviso("Valor contado inválido.",true);
+const diferenca=Number((valorFinal-esperado).toFixed(2));
+const confirmacao=diferenca===0?"O caixa está correto. Confirma o fechamento?":diferenca>0?"Há uma SOBRA de "+dinheiro(diferenca)+". Confirma o fechamento?":"Há uma FALTA de "+dinheiro(Math.abs(diferenca))+". Confirma o fechamento?";
+if(!confirm(confirmacao))return;
+const {error}=await db.from("cash_sessions").update({closed_by:usuario.id,valor_final:valorFinal,valor_esperado:Number(esperado.toFixed(2)),diferenca,status:"fechado",closed_at:new Date().toISOString()}).eq("id",sessaoCaixa.id);
+if(error)return aviso("Erro ao fechar caixa: "+error.message,true);
+sessaoCaixa=null;
+document.getElementById("valorContadoCaixa").value="";
+await consultarCaixa();
+aviso("Caixa fechado. Contado: "+dinheiro(valorFinal)+" | Esperado: "+dinheiro(esperado)+" | Diferença: "+dinheiro(diferenca));
+}catch(e){aviso("Erro ao fechar caixa: "+e.message,true);}
+}
+
+function novoProduto(){
+if(!admin())return aviso("Somente o administrador pode cadastrar produtos.",true);
+limparFormProduto();
+document.getElementById("formProdutoAdmin").classList.remove("hidden");
+document.getElementById("tituloFormProduto").textContent="Cadastrar produto";
+}
+function limparFormProduto(){
+document.getElementById("produtoIdEdicao").value="";
+document.getElementById("novoProdutoNome").value="";
+document.getElementById("novoProdutoUnidade").value="kg";
+document.getElementById("novoProdutoPreco").value="";
+document.getElementById("novoProdutoCusto").value="";
+document.getElementById("novoProdutoEstoque").value="0";
+document.getElementById("novoProdutoMinimo").value="0";
+document.getElementById("formProdutoAdmin").classList.add("hidden");
+}
+function editarProduto(id){
+if(!admin())return aviso("Somente o administrador pode editar produtos.",true);
+const p=produtos.find(x=>Number(x.id)===Number(id));
+if(!p)return aviso("Produto não encontrado.",true);
+document.getElementById("produtoIdEdicao").value=p.id;
+document.getElementById("novoProdutoNome").value=p.nome||"";
+document.getElementById("novoProdutoUnidade").value=p.unidade||"kg";
+document.getElementById("novoProdutoPreco").value=p.preco_venda??"";
+document.getElementById("novoProdutoCusto").value=p.custo_unitario??"0";
+document.getElementById("novoProdutoEstoque").value=p.estoque??"0";
+document.getElementById("novoProdutoMinimo").value=p.estoque_minimo??"0";
+document.getElementById("tituloFormProduto").textContent="Editar produto";
+document.getElementById("formProdutoAdmin").classList.remove("hidden");
+document.getElementById("formProdutoAdmin").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function salvarProduto(){
+if(!admin())return aviso("Somente o administrador pode salvar produtos.",true);
+const id=document.getElementById("produtoIdEdicao").value;
+const nome=document.getElementById("novoProdutoNome").value.trim();
+const unidade=document.getElementById("novoProdutoUnidade").value;
+const preco=Number(document.getElementById("novoProdutoPreco").value);
+const custo=Number(document.getElementById("novoProdutoCusto").value||0);
+const estoque=Number(document.getElementById("novoProdutoEstoque").value);
+const minimo=Number(document.getElementById("novoProdutoMinimo").value);
+if(!nome)return aviso("Informe o nome do produto.",true);
+if(!Number.isFinite(preco)||preco<=0)return aviso("Informe um preço de venda maior que zero.",true);
+if(!Number.isFinite(custo)||custo<0||!Number.isFinite(estoque)||estoque<0||!Number.isFinite(minimo)||minimo<0)return aviso("Confira custo e quantidades: não podem ser negativos.",true);
+const dados={nome,unidade,preco_venda:preco,custo_unitario:custo,estoque,estoque_minimo:minimo,ativo:true};
+const botao=document.querySelector("#formProdutoAdmin button[onclick='salvarProduto()']");
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+let resposta;
+if(id){
+resposta=await db.from("products").update(dados).eq("id",id);
+}else{
+resposta=await db.from("products").insert(dados);
+}
+if(resposta.error)throw resposta.error;
+limparFormProduto();
+await carregarProdutos();
+aviso(id?"Produto atualizado com sucesso.":"Produto cadastrado com sucesso.");
+}catch(e){
+aviso("Não foi possível salvar o produto: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;botao.textContent="Salvar produto";
+}
+}
+
+async function adicionarEstoque(){
+if(!admin())return aviso("Somente o administrador pode alterar o estoque.",true);
+
+const id=Number(document.getElementById("produtoEntrada").value);
+const quantidade=Number(document.getElementById("quantidadeEntrada").value);
+
+const p=produtos.find(x=>Number(x.id)===id);
+
+if(!p||!Number.isFinite(quantidade)||quantidade<=0){
+return aviso("Informe uma quantidade válida.",true);
+}
+
+const {error}=await db.from("products")
+.update({estoque:Number(p.estoque)+quantidade})
+.eq("id",id);
+
+if(error)return aviso("Erro ao atualizar estoque: "+error.message,true);
+
+document.getElementById("quantidadeEntrada").value="";
+await carregarProdutos();
+
+aviso("Entrada de estoque registrada.");
+}
+
+
+function novoFornecedor(){
+if(!admin())return aviso("Somente o administrador pode cadastrar fornecedores.",true);
+document.getElementById("formFornecedorAdmin").classList.remove("hidden");
+document.getElementById("fornecedorNome").value="";
+document.getElementById("fornecedorTelefone").value="";
+document.getElementById("fornecedorObs").value="";
+}
+function cancelarFornecedor(){
+document.getElementById("formFornecedorAdmin").classList.add("hidden");
+}
+async function salvarFornecedor(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+const nome=document.getElementById("fornecedorNome").value.trim();
+const telefone=document.getElementById("fornecedorTelefone").value.trim();
+const observacoes=document.getElementById("fornecedorObs").value.trim();
+if(!nome)return aviso("Informe o nome do fornecedor.",true);
+const {error}=await db.from("suppliers").insert({nome,telefone,observacoes,ativo:true});
+if(error)return aviso("Erro ao salvar fornecedor: "+error.message,true);
+cancelarFornecedor();
+await carregarFornecedores();
+aviso("Fornecedor cadastrado.");
+}
+async function carregarFornecedores(){
+if(!admin())return;
+const {data,error}=await db.from("suppliers").select("id,nome,telefone,observacoes,ativo").eq("ativo",true).order("nome");
+if(error)return aviso("Erro ao carregar fornecedores: "+error.message,true);
+fornecedores=data||[];
+const lista=document.getElementById("listaFornecedores");
+lista.innerHTML="";
+if(!fornecedores.length)lista.textContent="Nenhum fornecedor cadastrado.";
+for(const f of fornecedores){
+const div=document.createElement("div");
+div.className="product";
+div.innerHTML="<strong>"+escapar(f.nome)+"</strong><div class='muted'>"+escapar(f.telefone||"Sem telefone")+"</div>";
+lista.appendChild(div);
+}
+const sel=document.getElementById("compraFornecedor");
+sel.innerHTML='<option value="">Sem fornecedor</option>';
+for(const f of fornecedores){
+const op=document.createElement("option");op.value=String(f.id);op.textContent=f.nome;sel.appendChild(op);
+}
+}
+let listaReposicao=[];
+function adicionarListaReposicao(){
+const id=Number(document.getElementById("reposicaoProduto").value);
+const quantidade=Number(document.getElementById("reposicaoQuantidade").value);
+const p=produtos.find(x=>Number(x.id)===id);
+if(!p||!Number.isFinite(quantidade)||quantidade<=0)return aviso("Informe um produto e uma quantidade válida.",true);
+const existente=listaReposicao.find(x=>x.product_id===id);
+if(existente)existente.quantidade+=quantidade;
+else listaReposicao.push({product_id:id,nome:p.nome,unidade:p.unidade,quantidade});
+document.getElementById("reposicaoQuantidade").value="";
+desenharListaReposicao();
+}
+function desenharListaReposicao(){
+const area=document.getElementById("itensListaReposicao");
+if(!listaReposicao.length){area.textContent="Nenhum produto na lista.";return;}
+area.innerHTML="";
+listaReposicao.forEach((item,i)=>{
+const div=document.createElement("div");div.className="product";
+div.innerHTML="<div class='row'><strong>"+escapar(item.nome)+"</strong><strong>"+Number(item.quantidade).toLocaleString("pt-BR")+" "+escapar(item.unidade)+"</strong></div><button class='danger' onclick='removerListaReposicao("+i+")'>Remover</button>";
+area.appendChild(div);
+});
+}
+function removerListaReposicao(i){listaReposicao.splice(i,1);desenharListaReposicao();}
+function limparListaReposicao(){listaReposicao=[];desenharListaReposicao();}
+async function copiarListaReposicao(){
+if(!listaReposicao.length)return aviso("Adicione produtos à lista primeiro.",true);
+const texto="LISTA DE REPOSIÇÃO HORTIBOM\\n"+listaReposicao.map(i=>i.nome+" — "+Number(i.quantidade).toLocaleString("pt-BR")+" "+i.unidade).join("\\n");
+try{await navigator.clipboard.writeText(texto);aviso("Lista copiada. Você já pode compartilhar ou colar.");}
+catch(e){aviso("Não foi possível copiar automaticamente neste navegador.",true);}
+}
+function adicionarItemCompra(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+const id=Number(document.getElementById("compraProduto").value);
+const quantidade=Number(document.getElementById("compraQuantidade").value);
+const custo=Number(document.getElementById("compraCusto").value);
+const p=produtos.find(x=>Number(x.id)===id);
+if(!p||!Number.isFinite(quantidade)||quantidade<=0||!Number.isFinite(custo)||custo<0)return aviso("Confira produto, quantidade e custo.",true);
+const existente=carrinhoCompra.find(x=>x.product_id===id);
+if(existente){existente.quantidade+=quantidade;existente.custo_unitario=custo;}
+else carrinhoCompra.push({product_id:id,nome:p.nome,unidade:p.unidade,quantidade,custo_unitario:custo});
+document.getElementById("compraQuantidade").value="";
+document.getElementById("compraCusto").value="";
+desenharCompra();
+aviso("Produto adicionado à compra.");
+}
+function desenharCompra(){
+const area=document.getElementById("itensCompra");area.innerHTML="";
+let total=0;
+carrinhoCompra.forEach((item,i)=>{
+const subtotal=item.quantidade*item.custo_unitario;total+=subtotal;
+const div=document.createElement("div");div.className="product";
+div.innerHTML="<div class='row'><strong>"+escapar(item.nome)+"</strong><strong>"+dinheiro(subtotal)+"</strong></div><div class='muted'>"+item.quantidade+" "+escapar(item.unidade)+" × custo unitário</div><label>Custo unitário (R$)</label><input type='number' min='0.01' step='0.01' value='"+(item.custo_unitario||"")+"' placeholder='Informe o custo' onchange='atualizarCustoItemCompra("+i+",this.value)'><button class='danger' onclick='removerItemCompra("+i+")'>Remover</button>";
+area.appendChild(div);
+});
+document.getElementById("totalCompra").textContent="Total: "+dinheiro(total);
+}
+function atualizarCustoItemCompra(i,valor){
+const custo=Number(valor);
+if(!Number.isFinite(custo)||custo<=0){carrinhoCompra[i].custo_unitario=0;desenharCompra();return aviso("Informe um custo unitário maior que zero.",true);}
+carrinhoCompra[i].custo_unitario=custo;desenharCompra();
+}
+function prepararCompraDaLista(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+if(!listaReposicao.length)return aviso("A lista de reposição está vazia.",true);
+for(const item of listaReposicao){
+const existente=carrinhoCompra.find(x=>x.product_id===item.product_id);
+if(existente)existente.quantidade+=item.quantidade;
+else carrinhoCompra.push({...item,custo_unitario:0});
+}
+listaReposicao=[];desenharListaReposicao();desenharCompra();
+document.getElementById("compraObs").value="Compra preparada a partir da lista de reposição";
+aviso("Itens enviados para Registrar compra. Informe o custo unitário de cada produto e selecione o fornecedor.");
+document.getElementById("itensCompra").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function removerItemCompra(i){carrinhoCompra.splice(i,1);desenharCompra();}
+async function registrarCompra(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+if(!carrinhoCompra.length)return aviso("Adicione pelo menos um produto à compra.",true);
+if(carrinhoCompra.some(i=>!Number.isFinite(Number(i.custo_unitario))||Number(i.custo_unitario)<=0))return aviso("Informe o custo unitário de todos os produtos antes de registrar.",true);
+const fornecedor=document.getElementById("compraFornecedor").value;
+const observacoes=document.getElementById("compraObs").value.trim();
+const itens=carrinhoCompra.map(i=>({product_id:Number(i.product_id),quantidade:Number(i.quantidade),custo_unitario:Number(i.custo_unitario)}));
+const total=itens.reduce((s,i)=>s+i.quantidade*i.custo_unitario,0);
+if(!confirm("Registrar compra de "+dinheiro(total)+"? O estoque será atualizado."))return;
+const botao=document.getElementById("botaoRegistrarCompra");botao.disabled=true;botao.textContent="Registrando...";
+try{
+const {data,error}=await db.rpc("registrar_compra",{p_fornecedor_id:fornecedor?Number(fornecedor):null,p_observacoes:observacoes||null,p_itens:itens});
+if(error)throw error;
+carrinhoCompra=[];desenharCompra();document.getElementById("compraObs").value="";
+await carregarProdutos();await carregarCompras();
+aviso("Compra registrada com sucesso. Número: "+data);
+}catch(e){aviso("Não foi possível registrar a compra: "+(e.message||String(e)),true);}
+finally{botao.disabled=false;botao.textContent="Registrar compra e atualizar estoque";}
+}
+async function carregarCompras(){
+if(!admin())return;
+const area=document.getElementById("historicoCompras");
+const {data,error}=await db.from("purchases").select("id,total,observacoes,created_at,suppliers(nome),purchase_items(quantidade,custo_unitario,subtotal,products(nome,unidade))").order("created_at",{ascending:false}).limit(30);
+if(error){area.textContent="Não foi possível carregar compras: "+error.message;return;}
+area.innerHTML="";
+for(const c of (data||[])){
+const div=document.createElement("div");div.className="product";
+const fornecedor=c.suppliers?.nome||"Sem fornecedor";
+const itens=(c.purchase_items||[]).map(i=>escapar(i.products?.nome||"Produto")+" — "+i.quantidade+" "+escapar(i.products?.unidade||"")+" ("+dinheiro(i.subtotal)+")").join("<br>");
+div.innerHTML="<strong>Compra #"+escapar(c.id)+" — "+dinheiro(c.total)+"</strong><div class='muted'>"+escapar(fornecedor)+" · "+new Date(c.created_at).toLocaleString("pt-BR")+"</div><div class='small'>"+itens+"</div>";
+area.appendChild(div);
+}
+if(!data?.length)area.textContent="Nenhuma compra registrada.";
+}
+
+
+
+async function carregarRelatorio(){
+if(!admin())return;
+const area=document.getElementById("conteudoRelatorio");
+const mes=document.getElementById("relatorioMes").value;
+if(!mes){area.textContent="Selecione o mês do relatório.";return;}
+const [ano,numero]=mes.split("-").map(Number);
+const inicio=String(ano)+"-"+String(numero).padStart(2,"0")+"-01";
+const anoProximo=numero===12?ano+1:ano;
+const mesProximo=numero===12?1:numero+1;
+const proximo=String(anoProximo)+"-"+String(mesProximo).padStart(2,"0")+"-01";
+area.textContent="Calculando...";
+try{
+const [v,p,d]=await Promise.all([
+db.from("sales").select("id,total,created_at").eq("status","confirmada").gte("created_at",inicio).lt("created_at",proximo),
+db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
+]);
+if(v.error)throw v.error;
+if(p.error)throw p.error;
+if(d.error)throw d.error;
+const vendas=v.data||[];
+const faturamento=vendas.reduce((s,x)=>s+Number(x.total||0),0);
+const compras=(p.data||[]).reduce((s,x)=>s+Number(x.total||0),0);
+const despesas=(d.data||[]).reduce((s,x)=>s+Number(x.valor||0),0);
+let itens=[];
+if(vendas.length){
+const ids=vendas.map(x=>x.id);
+const resp=await db.from("sale_items").select("sale_id,product_id,quantidade,custo_unitario_historico,products(nome,unidade)").in("sale_id",ids);
+if(resp.error)throw resp.error;
+itens=resp.data||[];
+}
+const itensSemCusto=itens.filter(x=>x.custo_unitario_historico===null||x.custo_unitario_historico===undefined);
+const custoConhecido=itens.reduce((s,x)=>s+(x.custo_unitario_historico===null||x.custo_unitario_historico===undefined?0:Number(x.quantidade||0)*Number(x.custo_unitario_historico||0)),0);
+const custoCompleto=itens.length>0&&itensSemCusto.length===0;
+const lucroBruto=faturamento-custoConhecido;
+const saidas=compras+despesas;
+const lucroLiquido=lucroBruto-despesas;
+const ranking={};
+for(const item of itens){
+const nome=item.products?.nome||"Produto sem nome";
+if(!ranking[item.product_id])ranking[item.product_id]={nome,unidade:item.products?.unidade||"",quantidade:0,custo:0};
+ranking[item.product_id].quantidade+=Number(item.quantidade||0);
+ranking[item.product_id].custo+=Number(item.quantidade||0)*Number(item.custo_unitario_historico||0);
+}
+const maisVendidos=Object.values(ranking).sort((a,b)=>b.quantidade-a.quantidade).slice(0,10);
+const htmlRanking=maisVendidos.length
+?"<div class='product'><strong>Produtos mais vendidos</strong>"+maisVendidos.map((x,i)=>"<div class='row'><span>"+(i+1)+". "+escapar(x.nome)+"</span><strong>"+x.quantidade.toLocaleString("pt-BR")+" "+escapar(x.unidade)+"</strong></div><div class='small'>Custo histórico dos itens: "+dinheiro(x.custo)+"</div>").join("")+"</div>"
+:"<div class='status'>Ainda não há itens para montar o ranking de produtos.</div>";
+area.innerHTML=
+"<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
+"<div class='product'><div class='row'><span>Custo das mercadorias vendidas</span><strong>"+(custoCompleto?dinheiro(custoConhecido):"Parcial: "+dinheiro(custoConhecido))+"</strong></div><div class='small'>"+itens.length+" item(ns) vendido(s)</div></div>"+
+"<div class='product'><div class='row'><span>Lucro bruto</span><strong>"+(itens.length?(custoCompleto?dinheiro(lucroBruto):"Parcial: "+dinheiro(lucroBruto)):"Não calculado")+"</strong></div></div>"+
+"<div class='product'><div class='row'><span>Despesas operacionais</span><strong>"+dinheiro(despesas)+"</strong></div><div class='small'>"+(d.data||[]).length+" despesa(s)</div></div>"+
+"<div class='product'><div class='row'><span>Lucro líquido estimado</span><strong>"+(itens.length?(custoCompleto?dinheiro(lucroLiquido):"Parcial: "+dinheiro(lucroLiquido)):"Pendente")+"</strong></div></div>"+
+"<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s); compras não são descontadas novamente do lucro, pois podem permanecer no estoque.</div></div>"+
+"<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
+htmlRanking+
+(itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
+}catch(e){
+area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
+}
+}
+
+async function salvarDespesa(){
+if(!admin())return aviso("Somente o administrador pode registrar despesas.",true);
+const descricao=document.getElementById("despesaDescricao").value.trim();
+const categoria=document.getElementById("despesaCategoria").value;
+const valor=Number(document.getElementById("despesaValor").value);
+const data_despesa=document.getElementById("despesaData").value;
+const observacoes=document.getElementById("despesaObs").value.trim();
+if(!descricao)return aviso("Informe a descrição da despesa.",true);
+if(!Number.isFinite(valor)||valor<=0)return aviso("Informe um valor maior que zero.",true);
+if(!data_despesa)return aviso("Informe a data da despesa.",true);
+const botao=document.getElementById("botaoSalvarDespesa");
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+const {error}=await db.from("expenses").insert({
+usuario_id:usuario.id,descricao,categoria,valor,data_despesa,observacoes:observacoes||null
+});
+if(error)throw error;
+document.getElementById("despesaDescricao").value="";
+document.getElementById("despesaValor").value="";
+document.getElementById("despesaObs").value="";
+await carregarDespesas();
+aviso("Despesa registrada com sucesso.");
+}catch(e){
+aviso("Não foi possível registrar a despesa: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;botao.textContent="Registrar despesa";
+}
+}
+
+async function carregarDespesas(){
+if(!admin())return;
+const area=document.getElementById("listaDespesas");
+area.textContent="Carregando despesas...";
+const inicio=new Date();
+inicio.setDate(1);
+const primeiroDia=inicio.toLocaleDateString("en-CA");
+try{
+const {data,error}=await db.from("expenses")
+.select("id,descricao,categoria,valor,data_despesa,observacoes,created_at")
+.order("data_despesa",{ascending:false})
+.order("created_at",{ascending:false})
+.limit(100);
+if(error)throw error;
+const despesas=data||[];
+const totalMes=despesas
+.filter(d=>d.data_despesa>=primeiroDia&&d.data_despesa<=new Date().toLocaleDateString("en-CA"))
+.reduce((s,d)=>s+Number(d.valor),0);
+document.getElementById("resumoDespesas").textContent=dinheiro(totalMes);
+area.innerHTML="";
+for(const d of despesas){
+const div=document.createElement("div");
+div.className="product";
+div.innerHTML="<div class='row'><strong>"+escapar(d.descricao)+"</strong><strong>"+dinheiro(d.valor)+"</strong></div><div class='muted'>"+escapar(d.categoria)+" · "+new Date(d.data_despesa+"T12:00:00").toLocaleDateString("pt-BR")+"</div>"+(d.observacoes?"<div class='small'>"+escapar(d.observacoes)+"</div>":"");
+area.appendChild(div);
+}
+if(!despesas.length)area.textContent="Nenhuma despesa registrada.";
+}catch(e){
+area.textContent="Não foi possível carregar despesas: "+(e.message||String(e));
+}
+}
+
+async function carregarVendas(){
+const area=document.getElementById("historicoVendas");
+
+const {data,error}=await db.from("sales")
+.select("id,total,pagamento,status,created_at")
+.order("created_at",{ascending:false})
+.limit(30);
+
+if(error){
+area.textContent="Não foi possível carregar as vendas: "+error.message;
+return;
+}
+
+area.innerHTML="";
+
+(data||[]).forEach(v=>{
+const div=document.createElement("div");
+div.className="product";
+
+div.innerHTML=`
+<strong>Venda #${escapar(v.id)} — ${dinheiro(v.total)}</strong>
+<div class="muted">
+${escapar(v.pagamento)} · ${new Date(v.created_at).toLocaleString("pt-BR")}
+</div>`;
+
+area.appendChild(div);
+});
+
+if(!data?.length)area.textContent="Nenhuma venda registrada.";
+}
+
+db.auth.getSession().then(async({data,error})=>{
+if(error)return aviso("Erro de autenticação: "+error.message,true);
+
+if(data.session){
+await iniciar(data.session.user);
+}else{
+aviso("Faça login para acessar o HortiBom.");
+}
+});
+
+db.auth.onAuthStateChange(async(event,session)=>{
+if(event==="SIGNED_IN"&&session&&!usuario){
+await iniciar(session.user);
+}
+if(event==="SIGNED_OUT"){
+location.reload();
+}
+});
+</script>
+</body>
+</html>
