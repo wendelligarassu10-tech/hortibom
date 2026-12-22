@@ -78,6 +78,31 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 
 <section id="telaProdutos">
 <h2>Produtos cadastrados</h2>
+<div id="formProdutoAdmin" class="hidden">
+<hr>
+<h3 id="tituloFormProduto">Cadastrar produto</h3>
+<input id="produtoIdEdicao" type="hidden">
+<label>Nome do produto</label>
+<input id="novoProdutoNome" maxlength="100" placeholder="Ex.: Banana prata">
+<label>Unidade de venda</label>
+<select id="novoProdutoUnidade">
+<option value="kg">kg</option>
+<option value="unidade">unidade</option>
+<option value="palma">palma</option>
+<option value="fatia">fatia</option>
+</select>
+<label>Preço de venda (R$)</label>
+<input id="novoProdutoPreco" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Custo de compra (R$)</label>
+<input id="novoProdutoCusto" type="number" min="0" step="0.01" placeholder="0,00">
+<label>Estoque atual</label>
+<input id="novoProdutoEstoque" type="number" min="0" step="0.001" value="0">
+<label>Estoque mínimo</label>
+<input id="novoProdutoMinimo" type="number" min="0" step="0.001" value="0">
+<button onclick="salvarProduto()">Salvar produto</button>
+<button class="secondary" onclick="limparFormProduto()">Cancelar</button>
+</div>
+<button id="botaoNovoProduto" class="secondary hidden" onclick="novoProduto()">+ Cadastrar produto</button>
 <button class="secondary" onclick="carregarProdutos()">Atualizar produtos</button>
 <div id="listaProdutos">Carregando...</div>
 
@@ -250,6 +275,8 @@ data.role==="admin"?"Administrador":"Operador";
 
 document.getElementById("adminEstoque")
 .classList.toggle("hidden",!admin());
+document.getElementById("formProdutoAdmin").classList.add("hidden");
+document.getElementById("botaoNovoProduto").classList.toggle("hidden",!admin());
 
 await carregarProdutos();
 await consultarCaixa();
@@ -298,7 +325,8 @@ item.innerHTML=`
 Estoque: ${Number(p.estoque).toLocaleString("pt-BR")}
 ${escapar(p.unidade)}
 ${baixo?"— Estoque baixo":""}
-</div>`;
+</div>
+${admin()?'<button class="secondary" onclick="editarProduto('+Number(p.id)+')">Editar produto</button>':''}`;
 
 lista.appendChild(item);
 });
@@ -600,6 +628,70 @@ aviso("Caixa fechado. Valor contado: "+dinheiro(valorFinal));
 
 }catch(e){
 aviso("Erro ao fechar caixa: "+e.message,true);
+}
+}
+
+function novoProduto(){
+if(!admin())return aviso("Somente o administrador pode cadastrar produtos.",true);
+limparFormProduto();
+document.getElementById("formProdutoAdmin").classList.remove("hidden");
+document.getElementById("tituloFormProduto").textContent="Cadastrar produto";
+}
+function limparFormProduto(){
+document.getElementById("produtoIdEdicao").value="";
+document.getElementById("novoProdutoNome").value="";
+document.getElementById("novoProdutoUnidade").value="kg";
+document.getElementById("novoProdutoPreco").value="";
+document.getElementById("novoProdutoCusto").value="";
+document.getElementById("novoProdutoEstoque").value="0";
+document.getElementById("novoProdutoMinimo").value="0";
+document.getElementById("formProdutoAdmin").classList.add("hidden");
+}
+function editarProduto(id){
+if(!admin())return aviso("Somente o administrador pode editar produtos.",true);
+const p=produtos.find(x=>Number(x.id)===Number(id));
+if(!p)return aviso("Produto não encontrado.",true);
+document.getElementById("produtoIdEdicao").value=p.id;
+document.getElementById("novoProdutoNome").value=p.nome||"";
+document.getElementById("novoProdutoUnidade").value=p.unidade||"kg";
+document.getElementById("novoProdutoPreco").value=p.preco_venda??"";
+document.getElementById("novoProdutoCusto").value=p.custo_unitario??"0";
+document.getElementById("novoProdutoEstoque").value=p.estoque??"0";
+document.getElementById("novoProdutoMinimo").value=p.estoque_minimo??"0";
+document.getElementById("tituloFormProduto").textContent="Editar produto";
+document.getElementById("formProdutoAdmin").classList.remove("hidden");
+document.getElementById("formProdutoAdmin").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function salvarProduto(){
+if(!admin())return aviso("Somente o administrador pode salvar produtos.",true);
+const id=document.getElementById("produtoIdEdicao").value;
+const nome=document.getElementById("novoProdutoNome").value.trim();
+const unidade=document.getElementById("novoProdutoUnidade").value;
+const preco=Number(document.getElementById("novoProdutoPreco").value);
+const custo=Number(document.getElementById("novoProdutoCusto").value||0);
+const estoque=Number(document.getElementById("novoProdutoEstoque").value);
+const minimo=Number(document.getElementById("novoProdutoMinimo").value);
+if(!nome)return aviso("Informe o nome do produto.",true);
+if(!Number.isFinite(preco)||preco<=0)return aviso("Informe um preço de venda maior que zero.",true);
+if(!Number.isFinite(custo)||custo<0||!Number.isFinite(estoque)||estoque<0||!Number.isFinite(minimo)||minimo<0)return aviso("Confira custo e quantidades: não podem ser negativos.",true);
+const dados={nome,unidade,preco_venda:preco,custo_unitario:custo,estoque,estoque_minimo:minimo,ativo:true};
+const botao=document.querySelector("#formProdutoAdmin button[onclick='salvarProduto()']");
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+let resposta;
+if(id){
+resposta=await db.from("products").update(dados).eq("id",id);
+}else{
+resposta=await db.from("products").insert(dados);
+}
+if(resposta.error)throw resposta.error;
+limparFormProduto();
+await carregarProdutos();
+aviso(id?"Produto atualizado com sucesso.":"Produto cadastrado com sucesso.");
+}catch(e){
+aviso("Não foi possível salvar o produto: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;botao.textContent="Salvar produto";
 }
 }
 
