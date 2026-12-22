@@ -458,8 +458,8 @@ produtos=data||[];
 const resumo=document.getElementById("resumoEstoque");
 const valorCusto=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.custo_unitario||0),0);
 const valorVenda=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.preco_venda||0),0);
-const baixoCount=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
-const reposicao=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0));
+const baixoCount=produtos.filter(p=>Number(p.estoque_minimo||0)>0&&Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
+const reposicao=produtos.filter(p=>Number(p.estoque_minimo||0)>0&&Number(p.estoque||0)<=Number(p.estoque_minimo||0));
 const alerta=document.getElementById("alertaReposicao");
 alerta.classList.remove("hidden");
 alerta.innerHTML=reposicao.length ? "<strong>⚠️ Atenção: "+reposicao.length+" produto(s) precisam de reposição</strong>"+reposicao.map(p=>"<div><strong>"+escapar(p.nome)+"</strong> — "+Number(p.estoque||0).toLocaleString("pt-BR")+" "+escapar(p.unidade||"unidade")+" (mínimo: "+Number(p.estoque_minimo||0).toLocaleString("pt-BR")+")</div>").join("") : "<strong>✓ Estoque em dia</strong><div class=\"small\">Nenhum produto atingiu o estoque mínimo.</div>";
@@ -472,7 +472,8 @@ produtos.forEach(p=>{
 const item=document.createElement("div");
 item.className="product";
 
-const baixo=Number(p.estoque)<=Number(p.estoque_minimo);
+const minimo=Number(p.estoque_minimo||0);
+const baixo=minimo>0&&Number(p.estoque||0)<=minimo;
 
 item.innerHTML=`
 <div class="row">
