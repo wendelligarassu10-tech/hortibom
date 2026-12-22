@@ -223,6 +223,8 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <hr>
 <h2>Lista de reposição</h2>
 <div class="muted">Monte uma lista dos produtos que deseja comprar. Ela não altera o estoque nem registra uma compra.</div>
+<button class="secondary" onclick="gerarListaAutomaticaReposicao()">Gerar lista automaticamente pelos alertas de estoque</button>
+<div class="small muted">A quantidade sugerida repõe somente o necessário para alcançar o estoque mínimo cadastrado. Revise antes de preparar a compra.</div>
 <label>Produto</label><select id="reposicaoProduto"></select>
 <label>Quantidade desejada</label><input id="reposicaoQuantidade" type="number" min="0.001" step="0.001" placeholder="Quantidade">
 <button class="secondary" onclick="adicionarListaReposicao()">Adicionar à lista</button>
@@ -475,8 +477,8 @@ produtos=data||[];
 const resumo=document.getElementById("resumoEstoque");
 const valorCusto=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.custo_unitario||0),0);
 const valorVenda=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.preco_venda||0),0);
-const baixoCount=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
-const reposicao=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0));
+const baixoCount=produtos.filter(p=>Number(p.estoque_minimo||0)>0&&Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
+const reposicao=produtos.filter(p=>Number(p.estoque_minimo||0)>0&&Number(p.estoque||0)<=Number(p.estoque_minimo||0));
 const alerta=document.getElementById("alertaReposicao");
 alerta.classList.remove("hidden");
 alerta.innerHTML=reposicao.length ? "<strong>⚠️ Atenção: "+reposicao.length+" produto(s) precisam de reposição</strong>"+reposicao.map(p=>"<div><strong>"+escapar(p.nome)+"</strong> — "+Number(p.estoque||0).toLocaleString("pt-BR")+" "+escapar(p.unidade||"unidade")+" (mínimo: "+Number(p.estoque_minimo||0).toLocaleString("pt-BR")+")</div>").join("") : "<strong>✓ Estoque em dia</strong><div class=\"small\">Nenhum produto atingiu o estoque mínimo.</div>";
@@ -489,7 +491,8 @@ produtos.forEach(p=>{
 const item=document.createElement("div");
 item.className="product";
 
-const baixo=Number(p.estoque)<=Number(p.estoque_minimo);
+const minimo=Number(p.estoque_minimo||0);
+const baixo=minimo>0&&Number(p.estoque||0)<=minimo;
 
 item.innerHTML=`
 <div class="row">
@@ -1018,6 +1021,22 @@ const op=document.createElement("option");op.value=String(f.id);op.textContent=f
 }
 }
 let listaReposicao=[];
+function gerarListaAutomaticaReposicao(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+const comAlerta=produtos.filter(p=>{
+const minimo=Number(p.estoque_minimo||0),estoque=Number(p.estoque||0);
+return minimo>0&&estoque<=minimo;
+});
+if(!comAlerta.length)return aviso("Nenhum produto atingiu o estoque mínimo configurado. Quando houver alertas, a lista poderá ser gerada aqui.");
+listaReposicao=[];
+comAlerta.forEach(p=>{
+const falta=Math.max(0,Number(p.estoque_minimo||0)-Number(p.estoque||0));
+if(falta>0)listaReposicao.push({product_id:Number(p.id),nome:p.nome,unidade:p.unidade,quantidade:falta});
+});
+desenharListaReposicao();
+aviso(listaReposicao.length+" produto(s) incluído(s) na lista. Revise as quantidades antes de preparar a compra.");
+}
+
 function adicionarListaReposicao(){
 const id=Number(document.getElementById("reposicaoProduto").value);
 const quantidade=Number(document.getElementById("reposicaoQuantidade").value);
