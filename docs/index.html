@@ -33,6 +33,7 @@ nav button.active{background:var(--verde-escuro);outline:3px solid var(--amarelo
 .status{padding:12px;border-radius:10px;background:#fff3b8;margin:10px 0;line-height:1.4}
 .error{background:#fbeaea;color:#922d2d}
 .success{background:#e8f4e9;color:#285b32}
+.rentabilidade-tag{display:inline-block;padding:5px 9px;border-radius:8px;font-size:13px;font-weight:700;margin:7px 0}.rentabilidade-boa{background:#e8f4e9;color:#285b32}.rentabilidade-atencao{background:#fff3b8;color:#6b5410}.rentabilidade-baixa{background:#fbeaea;color:#922d2d}
 .hidden{display:none!important}
 .total{font-size:24px;font-weight:bold;text-align:right;margin:16px 0;color:var(--verde-escuro)}
 footer{padding:15px 4px 30px}
@@ -1193,7 +1194,9 @@ const htmlRentabilidade=margensValidas.length
 const htmlDesempenho=Object.values(desempenho).length
 ?"<h3>Lucro por fruta</h3><div class='muted'>Vendas confirmadas do mês e custo histórico de cada item.</div>"+Object.values(desempenho).sort((a,b)=>(b.faturamento-b.custo)-(a.faturamento-a.custo)).map(x=>{
 const lucro=x.faturamento-x.custo,margem=x.faturamento>0?lucro/x.faturamento*100:0;
-return "<div class='product'><strong>"+escapar(x.nome)+"</strong><div class='row'><span>Quantidade vendida</span><strong>"+x.quantidade.toLocaleString("pt-BR")+" "+escapar(x.unidade)+"</strong></div><div class='row'><span>Faturamento</span><strong>"+dinheiro(x.faturamento)+"</strong></div><div class='row'><span>Custo das unidades vendidas</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+dinheiro(x.custo)+"</strong></div><div class='row'><span>Lucro bruto</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+dinheiro(lucro)+"</strong></div><div class='row'><span>Margem bruta</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+margem.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%</strong></div>"+(x.itensSemCusto?"<div class='small'>"+x.itensSemCusto+" item(ns) sem custo histórico; resultado parcial.</div>":"")+"</div>";
+const faixa=x.itensSemCusto?"Sem avaliação":(lucro<0||margem<15?"Baixa rentabilidade":margem<30?"Atenção à margem":"Boa rentabilidade");
+const classeFaixa=x.itensSemCusto?"":(lucro<0||margem<15?"rentabilidade-baixa":margem<30?"rentabilidade-atencao":"rentabilidade-boa");
+return "<div class='product'><strong>"+escapar(x.nome)+"</strong><div><span class='rentabilidade-tag "+classeFaixa+"'>"+faixa+"</span></div><div class='row'><span>Quantidade vendida</span><strong>"+x.quantidade.toLocaleString("pt-BR")+" "+escapar(x.unidade)+"</strong></div><div class='row'><span>Faturamento</span><strong>"+dinheiro(x.faturamento)+"</strong></div><div class='row'><span>Custo das unidades vendidas</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+dinheiro(x.custo)+"</strong></div><div class='row'><span>Lucro bruto</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+dinheiro(lucro)+"</strong></div><div class='row'><span>Margem bruta</span><strong>"+(x.itensSemCusto?"Parcial: ":"")+margem.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%</strong></div>"+(x.itensSemCusto?"<div class='small'>"+x.itensSemCusto+" item(ns) sem custo histórico; resultado parcial.</div>":"")+"</div>";
 }).join("")
 :"<h3>Lucro por fruta</h3><div class='status'>Ainda não há vendas confirmadas no mês para calcular o lucro por fruta.</div>";
 const htmlRanking=maisVendidos.length
