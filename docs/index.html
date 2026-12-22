@@ -110,6 +110,14 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <div id="resumoEstoque" class="product muted">Calculando resumo do estoque...</div>
 <div id="alertaReposicao" class="status hidden"></div>
 <div id="listaProdutos">Carregando...</div>
+<div id="formAlterarPreco" class="status hidden">
+<strong id="tituloAlterarPreco">Alterar preço</strong>
+<input id="precoProdutoId" type="hidden">
+<label>Novo preço de venda (R$)</label>
+<input id="novoPrecoRapido" type="number" min="0.01" step="0.01" placeholder="0,00">
+<button onclick="salvarNovoPreco()">Salvar novo preço</button>
+<button class="secondary" onclick="cancelarAlteracaoPreco()">Cancelar</button>
+</div>
 
 <div id="adminEstoque" class="hidden">
 <hr>
@@ -487,6 +495,13 @@ ${baixo?"— Estoque baixo":""}
 <div class="small">Custo médio: ${dinheiro(p.custo_unitario)} | Margem bruta estimada: ${Number(p.preco_venda)>0?((Number(p.preco_venda)-Number(p.custo_unitario||0))/Number(p.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</div>
 ${admin()?'<button class="secondary" onclick="editarProduto('+Number(p.id)+')">Editar produto</button>':''}`;
 
+if(admin()){
+const botaoPreco=document.createElement("button");
+botaoPreco.className="secondary";
+botaoPreco.textContent="Alterar preço";
+botaoPreco.onclick=()=>abrirAlteracaoPreco(p.id);
+item.appendChild(botaoPreco);
+}
 lista.appendChild(item);
 });
 
@@ -798,6 +813,42 @@ aviso("Caixa fechado. Contado: "+dinheiro(valorFinal)+" | Esperado: "+dinheiro(e
 }catch(e){aviso("Erro ao fechar caixa: "+e.message,true);}
 }
 
+function abrirAlteracaoPreco(id){
+if(!admin())return aviso("Somente o administrador pode alterar preços.",true);
+const p=produtos.find(x=>Number(x.id)===Number(id));
+if(!p)return aviso("Produto não encontrado.",true);
+document.getElementById("precoProdutoId").value=p.id;
+document.getElementById("novoPrecoRapido").value=Number(p.preco_venda||0).toFixed(2);
+document.getElementById("tituloAlterarPreco").textContent="Alterar preço de "+p.nome;
+const form=document.getElementById("formAlterarPreco");
+form.classList.remove("hidden");
+form.scrollIntoView({behavior:"smooth",block:"center"});
+document.getElementById("novoPrecoRapido").focus();
+}
+function cancelarAlteracaoPreco(){
+document.getElementById("formAlterarPreco").classList.add("hidden");
+document.getElementById("precoProdutoId").value="";
+document.getElementById("novoPrecoRapido").value="";
+}
+async function salvarNovoPreco(){
+if(!admin())return aviso("Somente o administrador pode alterar preços.",true);
+const id=Number(document.getElementById("precoProdutoId").value);
+const preco=Number(document.getElementById("novoPrecoRapido").value);
+if(!id||!Number.isFinite(preco)||preco<=0)return aviso("Informe um preço maior que zero.",true);
+const botao=document.querySelector("#formAlterarPreco button");
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+const {error}=await db.from("products").update({preco_venda:preco}).eq("id",id);
+if(error)throw error;
+cancelarAlteracaoPreco();
+await carregarProdutos();
+aviso("Preço de venda atualizado com sucesso.");
+}catch(e){
+aviso("Não foi possível atualizar o preço: "+(e.message||String(e)),true);
+}finally{
+botao.disabled=false;botao.textContent="Salvar novo preço";
+}
+}
 function novoProduto(){
 if(!admin())return aviso("Somente o administrador pode cadastrar produtos.",true);
 limparFormProduto();
