@@ -16,6 +16,15 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Validate required secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          BACKUP_TRIGGER_SECRET: ${{ secrets.BACKUP_TRIGGER_SECRET }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::GitHub Secret SUPABASE_ACCESS_TOKEN is missing or empty. Add a Supabase Personal Access Token in Repository Settings > Secrets and variables > Actions."; exit 1; }
+          test -n "$SUPABASE_PROJECT_REF" || { echo "::error::GitHub Secret SUPABASE_PROJECT_REF is missing or empty."; exit 1; }
+          test -n "$BACKUP_TRIGGER_SECRET" || { echo "::error::GitHub Secret BACKUP_TRIGGER_SECRET is missing or empty."; exit 1; }
       - name: Deploy Edge Function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
