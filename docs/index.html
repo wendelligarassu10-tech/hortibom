@@ -110,6 +110,10 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <div id="resumoEstoque" class="product muted">Calculando resumo do estoque...</div>
 <div id="alertaReposicao" class="status hidden"></div>
 <div id="listaProdutos">Carregando...</div>
+<hr>
+<h3>Histórico de preços</h3>
+<button class="secondary" onclick="carregarHistoricoPrecos()">Consultar alterações de preços</button>
+<div id="historicoPrecos" class="product muted">Toque para consultar o histórico.</div>
 <div id="formAlterarPreco" class="status hidden">
 <strong id="tituloAlterarPreco">Alterar preço</strong>
 <input id="precoProdutoId" type="hidden">
@@ -813,6 +817,17 @@ aviso("Caixa fechado. Contado: "+dinheiro(valorFinal)+" | Esperado: "+dinheiro(e
 }catch(e){aviso("Erro ao fechar caixa: "+e.message,true);}
 }
 
+async function carregarHistoricoPrecos(){
+if(!admin())return aviso("Somente o administrador pode consultar o histórico.",true);
+const el=document.getElementById("historicoPrecos");
+el.textContent="Carregando histórico...";
+try{
+const {data,error}=await db.from("product_price_history").select("product_name,old_price,new_price,changed_at,changed_by").order("changed_at",{ascending:false}).limit(100);
+if(error)throw error;
+if(!data||!data.length){el.textContent="Nenhuma alteração de preço registrada ainda.";return;}
+el.innerHTML=data.map(x=>`<div class="product"><strong>${escapar(x.product_name)}</strong><div>${dinheiro(x.old_price)} → <strong>${dinheiro(x.new_price)}</strong></div><div class="small">${new Date(x.changed_at).toLocaleString("pt-BR")} | ${x.changed_by===usuario.id?"Alterado por você":"Outro administrador"}</div></div>`).join("");
+}catch(e){el.textContent="Não foi possível carregar o histórico: "+(e.message||String(e));}
+}
 function abrirAlteracaoPreco(id){
 if(!admin())return aviso("Somente o administrador pode alterar preços.",true);
 const p=produtos.find(x=>Number(x.id)===Number(id));
