@@ -965,7 +965,7 @@ const proximo=String(anoProximo)+"-"+String(mesProximo).padStart(2,"0")+"-01";
 area.textContent="Calculando...";
 try{
 const [v,p,d]=await Promise.all([
-db.from("sales").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("sales").select("id,total,created_at").gte("created_at",inicio).lt("created_at",proximo),
 db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
 db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
 ]);
@@ -976,14 +976,28 @@ const vendas=v.data||[];
 const faturamento=vendas.reduce((s,x)=>s+Number(x.total||0),0);
 const compras=(p.data||[]).reduce((s,x)=>s+Number(x.total||0),0);
 const despesas=(d.data||[]).reduce((s,x)=>s+Number(x.valor||0),0);
+let itens=[];
+if(vendas.length){
+const ids=vendas.map(x=>x.id);
+const resp=await db.from("sale_items").select("sale_id,quantidade,custo_unitario_historico").in("sale_id",ids);
+if(resp.error)throw resp.error;
+itens=resp.data||[];
+}
+const itensSemCusto=itens.filter(x=>x.custo_unitario_historico===null||x.custo_unitario_historico===undefined);
+const custoConhecido=itens.reduce((s,x)=>s+(x.custo_unitario_historico===null||x.custo_unitario_historico===undefined?0:Number(x.quantidade||0)*Number(x.custo_unitario_historico||0)),0);
+const custoCompleto=itens.length>0&&itensSemCusto.length===0;
+const lucroBruto=faturamento-custoConhecido;
 const saidas=compras+despesas;
+const lucroLiquido=lucroBruto-despesas;
 area.innerHTML=
 "<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
-"<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s)</div></div>"+
+"<div class='product'><div class='row'><span>Custo das mercadorias vendidas</span><strong>"+(custoCompleto?dinheiro(custoConhecido):"Parcial: "+dinheiro(custoConhecido))+"</strong></div><div class='small'>"+itens.length+" item(ns) vendido(s)</div></div>"+
+"<div class='product'><div class='row'><span>Lucro bruto</span><strong>"+(custoCompleto?dinheiro(lucroBruto):"Não calculado")+"</strong></div></div>"+
 "<div class='product'><div class='row'><span>Despesas operacionais</span><strong>"+dinheiro(despesas)+"</strong></div><div class='small'>"+(d.data||[]).length+" despesa(s)</div></div>"+
-"<div class='product'><div class='row'><strong>Receita menos despesas</strong><strong>"+dinheiro(faturamento-despesas)+"</strong></div></div>"+
+"<div class='product'><div class='row'><span>Lucro líquido estimado</span><strong>"+(custoCompleto?dinheiro(lucroLiquido):"Pendente")+"</strong></div></div>"+
+"<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s); compras não são descontadas novamente do lucro, pois podem permanecer no estoque.</div></div>"+
 "<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
-"<div class='status'>Este resumo ainda não representa o lucro líquido. Para calcular o lucro corretamente, precisamos registrar o custo de cada produto no momento da venda. Compras de estoque podem permanecer no estoque e não devem ser descontadas integralmente como custo das vendas.</div>";
+(itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. O lucro bruto e o lucro líquido não serão exibidos como definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
 }
