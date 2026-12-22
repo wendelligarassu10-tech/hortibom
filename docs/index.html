@@ -1183,6 +1183,13 @@ x.faturamento+=Number(item.subtotal??(qtd*Number(item.preco_unitario||0)));
 if(item.custo_unitario_historico==null)x.itensSemCusto++;
 else x.custo+=qtd*Number(item.custo_unitario_historico||0);
 }
+const listaDesempenho=Object.values(desempenho);
+const margensValidas=listaDesempenho.filter(x=>x.itensSemCusto===0&&x.faturamento>0).map(x=>({...x,lucro:x.faturamento-x.custo,margem:(x.faturamento-x.custo)/x.faturamento*100}));
+const melhorMargem=margensValidas.length?margensValidas.reduce((a,b)=>b.margem>a.margem?b:a):null;
+const menorMargem=margensValidas.length?margensValidas.reduce((a,b)=>b.margem<a.margem?b:a):null;
+const htmlRentabilidade=margensValidas.length
+?"<h3>Rentabilidade das frutas</h3><div class='muted'>Comparação por margem bruta, usando somente itens com custo histórico completo.</div><div class='product'><div class='row'><span>Maior margem</span><strong>"+escapar(melhorMargem.nome)+" · "+melhorMargem.margem.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%</strong></div><div class='row'><span>Menor margem</span><strong>"+escapar(menorMargem.nome)+" · "+menorMargem.margem.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%</strong></div></div>"
+:"<h3>Rentabilidade das frutas</h3><div class='status'>A rentabilidade será destacada quando houver vendas com custo histórico completo.</div>";
 const htmlDesempenho=Object.values(desempenho).length
 ?"<h3>Lucro por fruta</h3><div class='muted'>Vendas confirmadas do mês e custo histórico de cada item.</div>"+Object.values(desempenho).sort((a,b)=>(b.faturamento-b.custo)-(a.faturamento-a.custo)).map(x=>{
 const lucro=x.faturamento-x.custo,margem=x.faturamento>0?lucro/x.faturamento*100:0;
@@ -1224,6 +1231,7 @@ area.innerHTML=
 "<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s); compras não são descontadas novamente do lucro, pois podem permanecer no estoque.</div></div>"+
 "<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
 htmlRanking+
+htmlRentabilidade+
 htmlDesempenho+
 htmlEvolucao+
 (itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
