@@ -318,6 +318,7 @@ document.getElementById("formProdutoAdmin").classList.add("hidden");
 document.getElementById("botaoNovoProduto").classList.toggle("hidden",!admin());
 
 await carregarProdutos();
+await carregarProdutosCompra();
 await consultarCaixa();
 await carregarVendas();
 if(admin()){
@@ -342,8 +343,35 @@ if(tela==="compras"&&!admin())return aviso("Somente o administrador pode acessar
 
 document.getElementById("tela"+n).classList.remove("hidden");
 document.getElementById("tab"+n).classList.add("active");
+if(tela==="compras")carregarProdutosCompra();
 }
 
+async function carregarProdutosCompra(){
+if(!admin())return;
+const sel=document.getElementById("compraProduto");
+sel.innerHTML='<option value="">Carregando produtos...</option>';
+const {data,error}=await db.from("products")
+.select("id,nome,unidade,ativo")
+.order("nome");
+if(error){
+sel.innerHTML='<option value="">Erro ao carregar produtos</option>';
+aviso("Erro ao carregar produtos para compra: "+error.message,true);
+return;
+}
+const lista=data||[];
+sel.innerHTML="";
+if(!lista.length){
+sel.innerHTML='<option value="">Nenhum produto cadastrado</option>';
+aviso("Não há produtos cadastrados na tabela products.",true);
+return;
+}
+for(const p of lista){
+const op=document.createElement("option");
+op.value=String(p.id);
+op.textContent=p.nome+" — "+(p.unidade||"unidade")+(p.ativo===false?" (inativo)":"");
+sel.appendChild(op);
+}
+}
 async function carregarProdutos(){
 const {data,error}=await db.from("products")
 .select("id,nome,unidade,preco_venda,custo_unitario,estoque,estoque_minimo,ativo")
