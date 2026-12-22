@@ -1224,6 +1224,7 @@ const diferenca=e.ultimo&&e.primeiro?e.ultimo.custo-e.primeiro.custo:0;
 const variacao=e.primeiro&&e.primeiro.custo>0?(diferenca/e.primeiro.custo)*100:0;
 return "<div class='product'><strong>"+escapar(e.nome)+"</strong><div class='small'>Compra no período: "+dinheiro(e.primeiro?.custo||0)+" → "+dinheiro(e.ultimo?.custo||0)+" por "+escapar(e.unidade)+"</div><div class='small'>Custo médio ponderado comprado: "+dinheiro(medio)+" · Quantidade: "+e.quantidade.toLocaleString("pt-BR")+"</div><div class='small'>Variação entre primeira e última compra: "+(diferenca>0?"+":"")+dinheiro(diferenca)+(e.primeiro&&e.ultimo&&e.primeiro.custo>0?" ("+(variacao>0?"+":"")+variacao.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%)":"")+"</div>"+(atual?"<div class='small'>Hoje: custo cadastrado "+dinheiro(atual.custo_unitario)+" · preço de venda "+dinheiro(atual.preco_venda)+" · margem bruta estimada "+(Number(atual.preco_venda)>0?((Number(atual.preco_venda)-Number(atual.custo_unitario))/Number(atual.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—")+"</div>"+(Number(atual.custo_unitario)>0?"<div class='small'><strong>Preço sugerido para margem de 30%: "+dinheiro(Math.ceil((Number(atual.custo_unitario)/0.70)*100)/100)+"</strong> · sugestão informativa; não altera o preço cadastrado.</div>":"<div class='small'>Cadastre um custo maior que zero para calcular o preço sugerido.</div>"):"")+"</div>";
 }).join("");
+const htmlFormacao="<h3>Formação de preços</h3><div class='muted'>Escolha a margem bruta desejada. Os preços são sugestões e não alteram o cadastro dos produtos.</div><label for='margemAlvoSelect'>Margem desejada</label><select id='margemAlvoSelect' onchange='atualizarSugestoesPreco()'><option value='0.20'>20%</option><option value='0.30' selected>30%</option><option value='0.40'>40%</option><option value='0.50'>50%</option></select><div id='listaSugestoesPreco'>"+produtos.filter(p=>Number(p.custo_unitario)>0).map(p=>"<div class='product formacao-preco' data-custo='"+Number(p.custo_unitario)+"' data-preco='"+Number(p.preco_venda)+"'><strong>"+escapar(p.nome)+"</strong><div class='row'><span>Custo atual</span><strong>"+dinheiro(p.custo_unitario)+"</strong></div><div class='row'><span>Preço atual</span><strong>"+dinheiro(p.preco_venda)+"</strong></div><div class='row'><span>Preço recomendado</span><strong class='preco-recomendado'>"+dinheiro(Math.ceil((Number(p.custo_unitario)/0.70)*100)/100)+"</strong></div><div class='small comparacao-preco'></div></div>").join("")+"</div>";
 const htmlEvolucao="<h3>Evolução dos preços de compra e venda</h3><div class='muted'>Comparação das compras do mês. O preço sugerido usa o custo atual e uma margem-alvo de 30%; é apenas uma referência e não altera seu preço de venda.</div>"+(linhasEvolucao||"<div class='status'>Não há compras com itens registradas neste mês para comparar os custos.</div>");
 area.innerHTML=
 "<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
@@ -1237,10 +1238,24 @@ htmlRanking+
 htmlRentabilidade+
 htmlDesempenho+
 htmlEvolucao+
+htmlFormacao+
 (itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
 }
+}
+
+function atualizarSugestoesPreco(){
+const seletor=document.getElementById("margemAlvoSelect");
+if(!seletor)return;
+const margem=Number(seletor.value);
+document.querySelectorAll("#listaSugestoesPreco .formacao-preco").forEach(item=>{
+const custo=Number(item.dataset.custo),preco=Number(item.dataset.preco);
+const sugerido=Math.ceil((custo/(1-margem))*100)/100;
+item.querySelector(".preco-recomendado").textContent=dinheiro(sugerido);
+const comparacao=item.querySelector(".comparacao-preco");
+comparacao.textContent=preco<sugerido?"Preço atual abaixo da sugestão em "+dinheiro(sugerido-preco):preco>sugerido?"Preço atual acima da sugestão em "+dinheiro(preco-sugerido):"Preço atual igual ao recomendado.";
+});
 }
 
 async function salvarDespesa(){
