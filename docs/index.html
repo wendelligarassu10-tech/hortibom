@@ -1142,7 +1142,7 @@ area.textContent="Calculando...";
 try{
 const [v,p,d]=await Promise.all([
 db.from("sales").select("id,total,created_at").eq("status","confirmada").gte("created_at",inicio).lt("created_at",proximo),
-db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("purchases").select("total,created_at,purchase_items(product_id,quantidade,custo_unitario,products(nome,unidade))").gte("created_at",inicio).lt("created_at",proximo),
 db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
 ]);
 if(v.error)throw v.error;
@@ -1176,6 +1176,29 @@ const maisVendidos=Object.values(ranking).sort((a,b)=>b.quantidade-a.quantidade)
 const htmlRanking=maisVendidos.length
 ?"<div class='product'><strong>Produtos mais vendidos</strong>"+maisVendidos.map((x,i)=>"<div class='row'><span>"+(i+1)+". "+escapar(x.nome)+"</span><strong>"+x.quantidade.toLocaleString("pt-BR")+" "+escapar(x.unidade)+"</strong></div><div class='small'>Custo histórico dos itens: "+dinheiro(x.custo)+"</div>").join("")+"</div>"
 :"<div class='status'>Ainda não há itens para montar o ranking de produtos.</div>";
+const evolucao={};
+for(const compra of (p.data||[])){
+for(const item of (compra.purchase_items||[])){
+const id=item.product_id;
+if(!evolucao[id])evolucao[id]={nome:item.products?.nome||"Produto",unidade:item.products?.unidade||"",quantidade:0,total:0,primeiro:null,ultimo:null};
+const e=evolucao[id];
+const custo=Number(item.custo_unitario||0);
+const qtd=Number(item.quantidade||0);
+e.quantidade+=qtd;
+e.total+=qtd*custo;
+const registro={data:compra.created_at,custo};
+if(!e.primeiro||new Date(registro.data)<new Date(e.primeiro.data))e.primeiro=registro;
+if(!e.ultimo||new Date(registro.data)>new Date(e.ultimo.data))e.ultimo=registro;
+}
+}
+const linhasEvolucao=Object.entries(evolucao).map(([id,e])=>{
+const atual=produtos.find(x=>Number(x.id)===Number(id));
+const medio=e.quantidade?e.total/e.quantidade:0;
+const diferenca=e.ultimo&&e.primeiro?e.ultimo.custo-e.primeiro.custo:0;
+const variacao=e.primeiro&&e.primeiro.custo>0?(diferenca/e.primeiro.custo)*100:0;
+return "<div class='product'><strong>"+escapar(e.nome)+"</strong><div class='small'>Compra no período: "+dinheiro(e.primeiro?.custo||0)+" → "+dinheiro(e.ultimo?.custo||0)+" por "+escapar(e.unidade)+"</div><div class='small'>Custo médio ponderado comprado: "+dinheiro(medio)+" · Quantidade: "+e.quantidade.toLocaleString("pt-BR")+"</div><div class='small'>Variação entre primeira e última compra: "+(diferenca>0?"+":"")+dinheiro(diferenca)+(e.primeiro&&e.ultimo&&e.primeiro.custo>0?" ("+(variacao>0?"+":"")+variacao.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%)":"")+"</div>"+(atual?"<div class='small'>Hoje: custo cadastrado "+dinheiro(atual.custo_unitario)+" · preço de venda "+dinheiro(atual.preco_venda)+" · margem bruta estimada "+(Number(atual.preco_venda)>0?((Number(atual.preco_venda)-Number(atual.custo_unitario))/Number(atual.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—")+"</div>":"")+"</div>";
+}).join("");
+const htmlEvolucao="<h3>Evolução dos preços de compra e venda</h3><div class='muted'>Comparação das compras registradas no mês selecionado. A margem usa o custo e o preço de venda atuais.</div>"+(linhasEvolucao||"<div class='status'>Não há compras com itens registradas neste mês para comparar os custos.</div>");
 area.innerHTML=
 "<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
 "<div class='product'><div class='row'><span>Custo das mercadorias vendidas</span><strong>"+(custoCompleto?dinheiro(custoConhecido):"Parcial: "+dinheiro(custoConhecido))+"</strong></div><div class='small'>"+itens.length+" item(ns) vendido(s)</div></div>"+
@@ -1185,6 +1208,7 @@ area.innerHTML=
 "<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s); compras não são descontadas novamente do lucro, pois podem permanecer no estoque.</div></div>"+
 "<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
 htmlRanking+
+htmlEvolucao+
 (itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
