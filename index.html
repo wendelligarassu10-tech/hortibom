@@ -107,6 +107,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 </div>
 <button id="botaoNovoProduto" class="secondary hidden" onclick="novoProduto()">+ Cadastrar produto</button>
 <button class="secondary" onclick="carregarProdutos()">Atualizar produtos</button>
+<div id="resumoEstoque" class="product muted">Calculando resumo do estoque...</div>
 <div id="listaProdutos">Carregando...</div>
 
 <div id="adminEstoque" class="hidden">
@@ -434,6 +435,12 @@ if(error)return aviso("Erro ao carregar produtos: "+error.message,true);
 
 produtos=data||[];
 
+const resumo=document.getElementById("resumoEstoque");
+const valorCusto=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.custo_unitario||0),0);
+const valorVenda=produtos.reduce((s,p)=>s+Number(p.estoque||0)*Number(p.preco_venda||0),0);
+const baixoCount=produtos.filter(p=>Number(p.estoque||0)<=Number(p.estoque_minimo||0)).length;
+resumo.innerHTML="<strong>Resumo do estoque</strong><div class=row><span>Produtos ativos</span><strong>"+produtos.length+"</strong></div><div class=row><span>Produtos com estoque baixo</span><strong>"+baixoCount+"</strong></div><div class=row><span>Valor de custo do estoque</span><strong>"+dinheiro(valorCusto)+"</strong></div><div class=row><span>Valor potencial de venda</span><strong>"+dinheiro(valorVenda)+"</strong></div><div class=small>Diferença potencial entre venda e custo: "+dinheiro(valorVenda-valorCusto)+". Estimativa pelo custo médio cadastrado.</div>";
+
 const lista=document.getElementById("listaProdutos");
 lista.innerHTML="";
 
@@ -453,6 +460,7 @@ Estoque: ${Number(p.estoque).toLocaleString("pt-BR")}
 ${escapar(p.unidade)}
 ${baixo?"— Estoque baixo":""}
 </div>
+<div class="small">Custo médio: ${dinheiro(p.custo_unitario)} | Margem bruta estimada: ${Number(p.preco_venda)>0?((Number(p.preco_venda)-Number(p.custo_unitario||0))/Number(p.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</div>
 ${admin()?'<button class="secondary" onclick="editarProduto('+Number(p.id)+')">Editar produto</button>':''}`;
 
 lista.appendChild(item);
