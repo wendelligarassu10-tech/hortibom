@@ -1224,7 +1224,7 @@ const diferenca=e.ultimo&&e.primeiro?e.ultimo.custo-e.primeiro.custo:0;
 const variacao=e.primeiro&&e.primeiro.custo>0?(diferenca/e.primeiro.custo)*100:0;
 return "<div class='product'><strong>"+escapar(e.nome)+"</strong><div class='small'>Compra no período: "+dinheiro(e.primeiro?.custo||0)+" → "+dinheiro(e.ultimo?.custo||0)+" por "+escapar(e.unidade)+"</div><div class='small'>Custo médio ponderado comprado: "+dinheiro(medio)+" · Quantidade: "+e.quantidade.toLocaleString("pt-BR")+"</div><div class='small'>Variação entre primeira e última compra: "+(diferenca>0?"+":"")+dinheiro(diferenca)+(e.primeiro&&e.ultimo&&e.primeiro.custo>0?" ("+(variacao>0?"+":"")+variacao.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%)":"")+"</div>"+(atual?"<div class='small'>Hoje: custo cadastrado "+dinheiro(atual.custo_unitario)+" · preço de venda "+dinheiro(atual.preco_venda)+" · margem bruta estimada "+(Number(atual.preco_venda)>0?((Number(atual.preco_venda)-Number(atual.custo_unitario))/Number(atual.preco_venda)*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—")+"</div>"+(Number(atual.custo_unitario)>0?"<div class='small'><strong>Preço sugerido para margem de 30%: "+dinheiro(Math.ceil((Number(atual.custo_unitario)/0.70)*100)/100)+"</strong> · sugestão informativa; não altera o preço cadastrado.</div>":"<div class='small'>Cadastre um custo maior que zero para calcular o preço sugerido.</div>"):"")+"</div>";
 }).join("");
-const htmlFormacao="<h3>Formação de preços</h3><div class='muted'>Escolha a margem bruta desejada. Os preços são sugestões e não alteram o cadastro dos produtos.</div><label for='margemAlvoSelect'>Margem desejada</label><select id='margemAlvoSelect' onchange='atualizarSugestoesPreco()'><option value='0.20'>20%</option><option value='0.30' selected>30%</option><option value='0.40'>40%</option><option value='0.50'>50%</option></select><div id='listaSugestoesPreco'>"+produtos.filter(p=>Number(p.custo_unitario)>0).map(p=>"<div class='product formacao-preco' data-custo='"+Number(p.custo_unitario)+"' data-preco='"+Number(p.preco_venda)+"'><strong>"+escapar(p.nome)+"</strong><div class='row'><span>Custo atual</span><strong>"+dinheiro(p.custo_unitario)+"</strong></div><div class='row'><span>Preço atual</span><strong>"+dinheiro(p.preco_venda)+"</strong></div><div class='row'><span>Preço recomendado</span><strong class='preco-recomendado'>"+dinheiro(Math.ceil((Number(p.custo_unitario)/0.70)*100)/100)+"</strong></div><div class='small comparacao-preco'></div></div>").join("")+"</div>";
+const htmlFormacao="<h3>Formação de preços</h3><div class='muted'>Escolha a margem bruta desejada. Os preços são sugestões e não alteram o cadastro dos produtos.</div><label for='margemAlvoSelect'>Margem desejada</label><select id='margemAlvoSelect' onchange='atualizarSugestoesPreco()'><option value='0.20'>20%</option><option value='0.30' selected>30%</option><option value='0.40'>40%</option><option value='0.50'>50%</option></select><div id='listaSugestoesPreco'>"+produtos.filter(p=>Number(p.custo_unitario)>0).map(p=>"<div class='product formacao-preco' data-id='"+escapar(String(p.id))+"' data-custo='"+Number(p.custo_unitario)+"' data-preco='"+Number(p.preco_venda)+"'><strong>"+escapar(p.nome)+"</strong><div class='row'><span>Custo atual</span><strong>"+dinheiro(p.custo_unitario)+"</strong></div><div class='row'><span>Preço atual</span><strong class='preco-atual'>"+dinheiro(p.preco_venda)+"</strong></div><div class='row'><span>Preço recomendado</span><strong class='preco-recomendado'>"+dinheiro(Math.ceil((Number(p.custo_unitario)/0.70)*100)/100)+"</strong></div><div class='small comparacao-preco'></div><button type='button' class='btn' onclick='aplicarPrecoSugerido(this)'>Aplicar preço recomendado</button></div>").join("")+"</div>";
 const htmlEvolucao="<h3>Evolução dos preços de compra e venda</h3><div class='muted'>Comparação das compras do mês. O preço sugerido usa o custo atual e uma margem-alvo de 30%; é apenas uma referência e não altera seu preço de venda.</div>"+(linhasEvolucao||"<div class='status'>Não há compras com itens registradas neste mês para comparar os custos.</div>");
 area.innerHTML=
 "<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
@@ -1242,6 +1242,37 @@ htmlEvolucao+
 area.insertAdjacentHTML("beforeend",htmlFormacao);
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
+}
+}
+
+async function aplicarPrecoSugerido(botao){
+if(!admin())return aviso("Somente o administrador pode alterar preços.",true);
+const card=botao.closest(".formacao-preco");
+if(!card)return;
+const id=card.dataset.id;
+const custo=Number(card.dataset.custo);
+const margem=Number(document.getElementById("margemAlvoSelect")?.value||0.30);
+const sugerido=Math.ceil((custo/(1-margem))*100)/100;
+const produto=produtos.find(p=>String(p.id)===String(id));
+if(!produto)return aviso("Produto não encontrado. Atualize o relatório.",true);
+if(!Number.isFinite(sugerido)||sugerido<=0)return aviso("Não foi possível calcular o preço recomendado.",true);
+if(!confirm("Confirma alterar o preço de "+produto.nome+" para "+dinheiro(sugerido)+"?"))return;
+botao.disabled=true;botao.textContent="Salvando...";
+try{
+const {error}=await db.from("products").update({preco_venda:sugerido}).eq("id",id);
+if(error)throw error;
+produto.preco_venda=sugerido;
+card.dataset.preco=String(sugerido);
+const atual=card.querySelector(".preco-atual");
+if(atual)atual.textContent=dinheiro(sugerido);
+const comparacao=card.querySelector(".comparacao-preco");
+if(comparacao)comparacao.textContent="Preço atualizado com sucesso.";
+botao.textContent="Preço aplicado";
+botao.disabled=true;
+aviso("Preço de "+produto.nome+" atualizado para "+dinheiro(sugerido)+".");
+}catch(e){
+botao.disabled=false;botao.textContent="Aplicar preço recomendado";
+aviso("Não foi possível atualizar o preço: "+(e.message||String(e)),true);
 }
 }
 
