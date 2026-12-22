@@ -656,7 +656,7 @@ area.innerHTML="";
 for(const c of (data||[])){
 const div=document.createElement("div");
 div.className="product";
-const diferenca=Number(c.diferenca||0);
+const diferenca=Number((Number(c.valor_final||0)-Number(c.valor_esperado||0)).toFixed(2));
 const resultado=Math.abs(diferenca)<0.005?"Sem diferença":diferenca>0?"Sobra: "+dinheiro(diferenca):"Falta: "+dinheiro(Math.abs(diferenca));
 div.innerHTML="<strong>Fechamento #"+escapar(c.id)+"</strong><div class='muted'>"+new Date(c.closed_at).toLocaleString("pt-BR")+"</div><div class='small'>Abertura: "+dinheiro(c.valor_inicial)+" · Esperado: "+dinheiro(c.valor_esperado)+" · Contado: "+dinheiro(c.valor_final)+"</div><div class='small'><strong>"+resultado+"</strong></div>";
 area.appendChild(div);
