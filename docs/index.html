@@ -1238,8 +1238,8 @@ htmlRanking+
 htmlRentabilidade+
 htmlDesempenho+
 htmlEvolucao+
-htmlFormacao+
 (itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
+area.insertAdjacentHTML("beforeend",htmlFormacao);
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
 }
