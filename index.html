@@ -74,6 +74,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <button id="tabProdutos" class="active" onclick="mostrar('produtos')">Produtos</button>
 <button id="tabVendas" onclick="mostrar('vendas')">Vendas</button>
 <button id="tabCaixa" onclick="mostrar('caixa')">Caixa</button>
+<button id="tabCompras" onclick="mostrar('compras')">Compras</button>
 </nav>
 
 <section id="telaProdutos">
@@ -177,6 +178,42 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 </div>
 </section>
 
+<section id="telaCompras" class="hidden">
+<h2>Fornecedores</h2>
+<div id="formFornecedorAdmin" class="hidden">
+<label>Nome do fornecedor</label>
+<input id="fornecedorNome" maxlength="120" placeholder="Nome do fornecedor">
+<label>Telefone</label>
+<input id="fornecedorTelefone" maxlength="40" placeholder="Telefone/WhatsApp">
+<label>Observações</label>
+<input id="fornecedorObs" maxlength="250" placeholder="Observações">
+<button onclick="salvarFornecedor()">Salvar fornecedor</button>
+<button class="secondary" onclick="cancelarFornecedor()">Cancelar</button>
+</div>
+<button id="botaoNovoFornecedor" class="secondary hidden" onclick="novoFornecedor()">+ Cadastrar fornecedor</button>
+<div id="listaFornecedores" class="muted">Carregando fornecedores...</div>
+<hr>
+<h2>Registrar compra</h2>
+<label>Fornecedor</label>
+<select id="compraFornecedor"><option value="">Sem fornecedor</option></select>
+<label>Produto</label>
+<select id="compraProduto"></select>
+<label>Quantidade comprada</label>
+<input id="compraQuantidade" type="number" min="0.001" step="0.001" placeholder="0">
+<label>Custo unitário (R$)</label>
+<input id="compraCusto" type="number" min="0" step="0.01" placeholder="0,00">
+<button class="secondary" onclick="adicionarItemCompra()">Adicionar produto à compra</button>
+<div id="itensCompra"></div>
+<div class="total" id="totalCompra">Total: R$ 0,00</div>
+<label>Observações da compra</label>
+<input id="compraObs" maxlength="250" placeholder="Ex.: compra da feira">
+<button id="botaoRegistrarCompra" onclick="registrarCompra()">Registrar compra e atualizar estoque</button>
+<hr>
+<h2>Histórico de compras</h2>
+<button class="secondary" onclick="carregarCompras()">Atualizar histórico</button>
+<div id="historicoCompras" class="muted">Carregando...</div>
+</section>
+
 <section>
 <h2>Histórico de vendas</h2>
 <button class="secondary" onclick="carregarVendas()">Atualizar histórico</button>
@@ -204,6 +241,8 @@ let perfil=null;
 let produtos=[];
 let carrinho=[];
 let sessaoCaixa=null;
+let fornecedores=[];
+let carrinhoCompra=[];
 
 const dinheiro=v=>Number(v||0).toLocaleString("pt-BR",{
 style:"currency",
@@ -281,17 +320,25 @@ document.getElementById("botaoNovoProduto").classList.toggle("hidden",!admin());
 await carregarProdutos();
 await consultarCaixa();
 await carregarVendas();
+if(admin()){
+document.getElementById("botaoNovoFornecedor").classList.remove("hidden");
+await carregarFornecedores();
+await carregarCompras();
+}else{
+document.getElementById("telaCompras").classList.add("hidden");
+}
 
 aviso("Conectado ao HortiBom.");
 }
 
 function mostrar(tela){
-["Produtos","Vendas","Caixa"].forEach(n=>{
+["Produtos","Vendas","Caixa","Compras"].forEach(n=>{
 document.getElementById("tela"+n).classList.add("hidden");
 document.getElementById("tab"+n).classList.remove("active");
 });
 
 const n=tela.charAt(0).toUpperCase()+tela.slice(1);
+if(tela==="compras"&&!admin())return aviso("Somente o administrador pode acessar compras.",true);
 
 document.getElementById("tela"+n).classList.remove("hidden");
 document.getElementById("tab"+n).classList.add("active");
@@ -717,6 +764,110 @@ document.getElementById("quantidadeEntrada").value="";
 await carregarProdutos();
 
 aviso("Entrada de estoque registrada.");
+}
+
+
+function novoFornecedor(){
+if(!admin())return aviso("Somente o administrador pode cadastrar fornecedores.",true);
+document.getElementById("formFornecedorAdmin").classList.remove("hidden");
+document.getElementById("fornecedorNome").value="";
+document.getElementById("fornecedorTelefone").value="";
+document.getElementById("fornecedorObs").value="";
+}
+function cancelarFornecedor(){
+document.getElementById("formFornecedorAdmin").classList.add("hidden");
+}
+async function salvarFornecedor(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+const nome=document.getElementById("fornecedorNome").value.trim();
+const telefone=document.getElementById("fornecedorTelefone").value.trim();
+const observacoes=document.getElementById("fornecedorObs").value.trim();
+if(!nome)return aviso("Informe o nome do fornecedor.",true);
+const {error}=await db.from("suppliers").insert({nome,telefone,observacoes,ativo:true});
+if(error)return aviso("Erro ao salvar fornecedor: "+error.message,true);
+cancelarFornecedor();
+await carregarFornecedores();
+aviso("Fornecedor cadastrado.");
+}
+async function carregarFornecedores(){
+if(!admin())return;
+const {data,error}=await db.from("suppliers").select("id,nome,telefone,observacoes,ativo").eq("ativo",true).order("nome");
+if(error)return aviso("Erro ao carregar fornecedores: "+error.message,true);
+fornecedores=data||[];
+const lista=document.getElementById("listaFornecedores");
+lista.innerHTML="";
+if(!fornecedores.length)lista.textContent="Nenhum fornecedor cadastrado.";
+for(const f of fornecedores){
+const div=document.createElement("div");
+div.className="product";
+div.innerHTML="<strong>"+escapar(f.nome)+"</strong><div class='muted'>"+escapar(f.telefone||"Sem telefone")+"</div>";
+lista.appendChild(div);
+}
+const sel=document.getElementById("compraFornecedor");
+sel.innerHTML='<option value="">Sem fornecedor</option>';
+for(const f of fornecedores){
+const op=document.createElement("option");op.value=String(f.id);op.textContent=f.nome;sel.appendChild(op);
+}
+}
+function adicionarItemCompra(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+const id=Number(document.getElementById("compraProduto").value);
+const quantidade=Number(document.getElementById("compraQuantidade").value);
+const custo=Number(document.getElementById("compraCusto").value);
+const p=produtos.find(x=>Number(x.id)===id);
+if(!p||!Number.isFinite(quantidade)||quantidade<=0||!Number.isFinite(custo)||custo<0)return aviso("Confira produto, quantidade e custo.",true);
+const existente=carrinhoCompra.find(x=>x.product_id===id);
+if(existente){existente.quantidade+=quantidade;existente.custo_unitario=custo;}
+else carrinhoCompra.push({product_id:id,nome:p.nome,unidade:p.unidade,quantidade,custo_unitario:custo});
+document.getElementById("compraQuantidade").value="";
+document.getElementById("compraCusto").value="";
+desenharCompra();
+aviso("Produto adicionado à compra.");
+}
+function desenharCompra(){
+const area=document.getElementById("itensCompra");area.innerHTML="";
+let total=0;
+carrinhoCompra.forEach((item,i)=>{
+const subtotal=item.quantidade*item.custo_unitario;total+=subtotal;
+const div=document.createElement("div");div.className="product";
+div.innerHTML="<div class='row'><strong>"+escapar(item.nome)+"</strong><strong>"+dinheiro(subtotal)+"</strong></div><div class='muted'>"+item.quantidade+" "+escapar(item.unidade)+" × "+dinheiro(item.custo_unitario)+"</div><button class='danger' onclick='removerItemCompra("+i+")'>Remover</button>";
+area.appendChild(div);
+});
+document.getElementById("totalCompra").textContent="Total: "+dinheiro(total);
+}
+function removerItemCompra(i){carrinhoCompra.splice(i,1);desenharCompra();}
+async function registrarCompra(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+if(!carrinhoCompra.length)return aviso("Adicione pelo menos um produto à compra.",true);
+const fornecedor=document.getElementById("compraFornecedor").value;
+const observacoes=document.getElementById("compraObs").value.trim();
+const itens=carrinhoCompra.map(i=>({product_id:Number(i.product_id),quantidade:Number(i.quantidade),custo_unitario:Number(i.custo_unitario)}));
+const total=itens.reduce((s,i)=>s+i.quantidade*i.custo_unitario,0);
+if(!confirm("Registrar compra de "+dinheiro(total)+"? O estoque será atualizado."))return;
+const botao=document.getElementById("botaoRegistrarCompra");botao.disabled=true;botao.textContent="Registrando...";
+try{
+const {data,error}=await db.rpc("registrar_compra",{p_fornecedor_id:fornecedor?Number(fornecedor):null,p_observacoes:observacoes||null,p_itens:itens});
+if(error)throw error;
+carrinhoCompra=[];desenharCompra();document.getElementById("compraObs").value="";
+await carregarProdutos();await carregarCompras();
+aviso("Compra registrada com sucesso. Número: "+data);
+}catch(e){aviso("Não foi possível registrar a compra: "+(e.message||String(e)),true);}
+finally{botao.disabled=false;botao.textContent="Registrar compra e atualizar estoque";}
+}
+async function carregarCompras(){
+if(!admin())return;
+const area=document.getElementById("historicoCompras");
+const {data,error}=await db.from("purchases").select("id,total,observacoes,created_at,suppliers(nome),purchase_items(quantidade,custo_unitario,subtotal,products(nome,unidade))").order("created_at",{ascending:false}).limit(30);
+if(error){area.textContent="Não foi possível carregar compras: "+error.message;return;}
+area.innerHTML="";
+for(const c of (data||[])){
+const div=document.createElement("div");div.className="product";
+const fornecedor=c.suppliers?.nome||"Sem fornecedor";
+const itens=(c.purchase_items||[]).map(i=>escapar(i.products?.nome||"Produto")+" — "+i.quantidade+" "+escapar(i.products?.unidade||"")+" ("+dinheiro(i.subtotal)+")").join("<br>");
+div.innerHTML="<strong>Compra #"+escapar(c.id)+" — "+dinheiro(c.total)+"</strong><div class='muted'>"+escapar(fornecedor)+" · "+new Date(c.created_at).toLocaleString("pt-BR")+"</div><div class='small'>"+itens+"</div>";
+area.appendChild(div);
+}
+if(!data?.length)area.textContent="Nenhuma compra registrada.";
 }
 
 async function carregarVendas(){
