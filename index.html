@@ -203,6 +203,7 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <label>Quantidade desejada</label><input id="reposicaoQuantidade" type="number" min="0.001" step="0.001" placeholder="Quantidade">
 <button class="secondary" onclick="adicionarListaReposicao()">Adicionar à lista</button>
 <div id="itensListaReposicao" class="muted">Nenhum produto na lista.</div>
+<button class="secondary" onclick="prepararCompraDaLista()">Preparar compra com esta lista</button>
 <button class="secondary" onclick="copiarListaReposicao()">Copiar lista de reposição</button>
 <button class="danger" onclick="limparListaReposicao()">Limpar lista</button>
 <hr>
@@ -962,15 +963,34 @@ let total=0;
 carrinhoCompra.forEach((item,i)=>{
 const subtotal=item.quantidade*item.custo_unitario;total+=subtotal;
 const div=document.createElement("div");div.className="product";
-div.innerHTML="<div class='row'><strong>"+escapar(item.nome)+"</strong><strong>"+dinheiro(subtotal)+"</strong></div><div class='muted'>"+item.quantidade+" "+escapar(item.unidade)+" × "+dinheiro(item.custo_unitario)+"</div><button class='danger' onclick='removerItemCompra("+i+")'>Remover</button>";
+div.innerHTML="<div class='row'><strong>"+escapar(item.nome)+"</strong><strong>"+dinheiro(subtotal)+"</strong></div><div class='muted'>"+item.quantidade+" "+escapar(item.unidade)+" × custo unitário</div><label>Custo unitário (R$)</label><input type='number' min='0.01' step='0.01' value='"+(item.custo_unitario||"")+"' placeholder='Informe o custo' onchange='atualizarCustoItemCompra("+i+",this.value)'><button class='danger' onclick='removerItemCompra("+i+")'>Remover</button>";
 area.appendChild(div);
 });
 document.getElementById("totalCompra").textContent="Total: "+dinheiro(total);
+}
+function atualizarCustoItemCompra(i,valor){
+const custo=Number(valor);
+if(!Number.isFinite(custo)||custo<=0){carrinhoCompra[i].custo_unitario=0;desenharCompra();return aviso("Informe um custo unitário maior que zero.",true);}
+carrinhoCompra[i].custo_unitario=custo;desenharCompra();
+}
+function prepararCompraDaLista(){
+if(!admin())return aviso("Acesso restrito ao administrador.",true);
+if(!listaReposicao.length)return aviso("A lista de reposição está vazia.",true);
+for(const item of listaReposicao){
+const existente=carrinhoCompra.find(x=>x.product_id===item.product_id);
+if(existente)existente.quantidade+=item.quantidade;
+else carrinhoCompra.push({...item,custo_unitario:0});
+}
+listaReposicao=[];desenharListaReposicao();desenharCompra();
+document.getElementById("compraObs").value="Compra preparada a partir da lista de reposição";
+aviso("Itens enviados para Registrar compra. Informe o custo unitário de cada produto e selecione o fornecedor.");
+document.getElementById("itensCompra").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function removerItemCompra(i){carrinhoCompra.splice(i,1);desenharCompra();}
 async function registrarCompra(){
 if(!admin())return aviso("Acesso restrito ao administrador.",true);
 if(!carrinhoCompra.length)return aviso("Adicione pelo menos um produto à compra.",true);
+if(carrinhoCompra.some(i=>!Number.isFinite(Number(i.custo_unitario))||Number(i.custo_unitario)<=0))return aviso("Informe o custo unitário de todos os produtos antes de registrar.",true);
 const fornecedor=document.getElementById("compraFornecedor").value;
 const observacoes=document.getElementById("compraObs").value.trim();
 const itens=carrinhoCompra.map(i=>({product_id:Number(i.product_id),quantidade:Number(i.quantidade),custo_unitario:Number(i.custo_unitario)}));
