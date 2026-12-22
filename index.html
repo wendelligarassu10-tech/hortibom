@@ -1025,7 +1025,7 @@ const proximo=String(anoProximo)+"-"+String(mesProximo).padStart(2,"0")+"-01";
 area.textContent="Calculando...";
 try{
 const [v,p,d]=await Promise.all([
-db.from("sales").select("id,total,created_at").gte("created_at",inicio).lt("created_at",proximo),
+db.from("sales").select("id,total,created_at").eq("status","confirmada").gte("created_at",inicio).lt("created_at",proximo),
 db.from("purchases").select("total,created_at").gte("created_at",inicio).lt("created_at",proximo),
 db.from("expenses").select("valor,data_despesa").gte("data_despesa",inicio).lt("data_despesa",proximo)
 ]);
