@@ -183,6 +183,10 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <div id="conferenciaCaixa" class="status">Informe o dinheiro contado para conferir a diferença.</div>
 <button class="danger" onclick="fecharCaixa()">Confirmar fechamento do caixa</button>
 </div>
+<hr>
+<h3>Histórico de fechamentos</h3>
+<button class="secondary" onclick="carregarFechamentos()">Atualizar fechamentos</button>
+<div id="historicoFechamentos" class="muted">Carregando fechamentos...</div>
 </section>
 
 <section id="telaCompras" class="hidden">
@@ -378,6 +382,7 @@ document.getElementById("botaoNovoProduto").classList.toggle("hidden",!admin());
 await carregarProdutos();
 await carregarProdutosCompra();
 await consultarCaixa();
+await carregarFechamentos();
 await carregarVendas();
 if(admin()){
 document.getElementById("botaoNovoFornecedor").classList.remove("hidden");
@@ -634,6 +639,30 @@ sessaoCaixa
 :"Caixa fechado.";
 
 if(sessaoCaixa)await atualizarResumo();
+}
+
+async function carregarFechamentos(){
+const area=document.getElementById("historicoFechamentos");
+if(!area)return;
+area.textContent="Carregando fechamentos...";
+try{
+const {data,error}=await db.from("cash_sessions")
+.select("id,opened_at,closed_at,valor_inicial,valor_final,valor_esperado,diferenca,status")
+.eq("status","fechado")
+.order("closed_at",{ascending:false})
+.limit(30);
+if(error)throw error;
+area.innerHTML="";
+for(const c of (data||[])){
+const div=document.createElement("div");
+div.className="product";
+const diferenca=Number(c.diferenca||0);
+const resultado=Math.abs(diferenca)<0.005?"Sem diferença":diferenca>0?"Sobra: "+dinheiro(diferenca):"Falta: "+dinheiro(Math.abs(diferenca));
+div.innerHTML="<strong>Fechamento #"+escapar(c.id)+"</strong><div class='muted'>"+new Date(c.closed_at).toLocaleString("pt-BR")+"</div><div class='small'>Abertura: "+dinheiro(c.valor_inicial)+" · Esperado: "+dinheiro(c.valor_esperado)+" · Contado: "+dinheiro(c.valor_final)+"</div><div class='small'><strong>"+resultado+"</strong></div>";
+area.appendChild(div);
+}
+if(!data?.length)area.textContent="Nenhum fechamento registrado ainda.";
+}catch(e){area.textContent="Não foi possível carregar fechamentos: "+(e.message||String(e));}
 }
 
 async function abrirCaixa(){
