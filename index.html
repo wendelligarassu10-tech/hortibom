@@ -1051,7 +1051,7 @@ const despesas=(d.data||[]).reduce((s,x)=>s+Number(x.valor||0),0);
 let itens=[];
 if(vendas.length){
 const ids=vendas.map(x=>x.id);
-const resp=await db.from("sale_items").select("sale_id,quantidade,custo_unitario_historico").in("sale_id",ids);
+const resp=await db.from("sale_items").select("sale_id,product_id,quantidade,custo_unitario_historico,products(nome,unidade)").in("sale_id",ids);
 if(resp.error)throw resp.error;
 itens=resp.data||[];
 }
@@ -1061,6 +1061,17 @@ const custoCompleto=itens.length>0&&itensSemCusto.length===0;
 const lucroBruto=faturamento-custoConhecido;
 const saidas=compras+despesas;
 const lucroLiquido=lucroBruto-despesas;
+const ranking={};
+for(const item of itens){
+const nome=item.products?.nome||"Produto sem nome";
+if(!ranking[item.product_id])ranking[item.product_id]={nome,unidade:item.products?.unidade||"",quantidade:0,custo:0};
+ranking[item.product_id].quantidade+=Number(item.quantidade||0);
+ranking[item.product_id].custo+=Number(item.quantidade||0)*Number(item.custo_unitario_historico||0);
+}
+const maisVendidos=Object.values(ranking).sort((a,b)=>b.quantidade-a.quantidade).slice(0,10);
+const htmlRanking=maisVendidos.length
+?"<div class='product'><strong>Produtos mais vendidos</strong>"+maisVendidos.map((x,i)=>"<div class='row'><span>"+(i+1)+". "+escapar(x.nome)+"</span><strong>"+x.quantidade.toLocaleString("pt-BR")+" "+escapar(x.unidade)+"</strong></div><div class='small'>Custo histórico dos itens: "+dinheiro(x.custo)+"</div>").join("")+"</div>"
+:"<div class='status'>Ainda não há itens para montar o ranking de produtos.</div>";
 area.innerHTML=
 "<div class='product'><div class='row'><span>Vendas registradas</span><strong>"+dinheiro(faturamento)+"</strong></div><div class='small'>"+vendas.length+" venda(s)</div></div>"+
 "<div class='product'><div class='row'><span>Custo das mercadorias vendidas</span><strong>"+(custoCompleto?dinheiro(custoConhecido):"Parcial: "+dinheiro(custoConhecido))+"</strong></div><div class='small'>"+itens.length+" item(ns) vendido(s)</div></div>"+
@@ -1069,6 +1080,7 @@ area.innerHTML=
 "<div class='product'><div class='row'><span>Lucro líquido estimado</span><strong>"+(itens.length?(custoCompleto?dinheiro(lucroLiquido):"Parcial: "+dinheiro(lucroLiquido)):"Pendente")+"</strong></div></div>"+
 "<div class='product'><div class='row'><span>Compras de estoque</span><strong>"+dinheiro(compras)+"</strong></div><div class='small'>"+(p.data||[]).length+" compra(s); compras não são descontadas novamente do lucro, pois podem permanecer no estoque.</div></div>"+
 "<div class='product'><div class='row'><span>Compras + despesas (saídas registradas)</span><strong>"+dinheiro(saidas)+"</strong></div></div>"+
+htmlRanking+
 (itensSemCusto.length?"<div class='status'>Atenção: "+itensSemCusto.length+" item(ns) vendido(s) ainda não têm custo histórico. Os valores de lucro bruto e líquido exibidos são parciais e não definitivos até que todos os itens do período tenham custo registrado. Vendas antigas anteriores à ativação do custo histórico podem estar nessa situação.</div>":(itens.length?"<div class='status'>Custo histórico disponível para todos os itens vendidos no período. O lucro líquido é uma estimativa com base nas despesas registradas no sistema.</div>":"<div class='status'>Não há itens de venda no período para calcular o custo das mercadorias.</div>"));
 }catch(e){
 area.textContent="Não foi possível montar o relatório: "+(e.message||String(e));
