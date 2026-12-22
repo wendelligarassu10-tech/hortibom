@@ -20,6 +20,8 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          BACKUP_TRIGGER_SECRET: ${{ secrets.BACKUP_TRIGGER_SECRET }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase secrets set BACKUP_TRIGGER_SECRET="$BACKUP_TRIGGER_SECRET" --project-ref "$SUPABASE_PROJECT_REF"
           supabase functions deploy hortibom-backup --project-ref "$SUPABASE_PROJECT_REF"
