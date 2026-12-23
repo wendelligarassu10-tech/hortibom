@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
   const accessToken = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN");
   const webhookSecret = Deno.env.get("MERCADOPAGO_WEBHOOK_SECRET");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const serviceKey = secretKeys.default;
   if (!accessToken || !webhookSecret || !supabaseUrl || !serviceKey) return json({ error: "Configuração ausente." }, 503);
 
   try {
