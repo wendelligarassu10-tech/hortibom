@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
   try {
     const payload = await req.json();
-    const dataId = String(new URL(req.url).searchParams.get("data.id") ?? payload?.data?.id ?? "").toLowerCase();
+    const dataId = String(new URL(req.url).searchParams.get("data.id") ?? payload?.data?.id ?? "");
     const requestId = req.headers.get("x-request-id") ?? "";
     const signature = req.headers.get("x-signature") ?? "";
     if (!dataId || !requestId || !signature || !(await validSignature(webhookSecret, signature, requestId, dataId))) {
