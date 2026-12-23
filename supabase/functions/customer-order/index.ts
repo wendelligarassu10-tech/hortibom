@@ -90,15 +90,13 @@ Deno.serve(async (req) => {
     const mpItems = order.items.map((x: any) => ({
       title: String(x.product_name).slice(0, 200),
       quantity: Number(x.quantity),
-      unit_price: Number(x.unit_price),
-      currency_id: "BRL",
+      unit_price: Number(x.unit_price).toFixed(2),
     }));
     if (Number(order.delivery_fee) > 0) {
       mpItems.push({
         title: "Taxa de entrega",
         quantity: 1,
-        unit_price: Number(order.delivery_fee),
-        currency_id: "BRL",
+        unit_price: Number(order.delivery_fee).toFixed(2),
       });
     }
     const mpResponse = await fetch("https://api.mercadopago.com/v1/orders", {
@@ -120,7 +118,16 @@ Deno.serve(async (req) => {
     });
     const mpOrder = await mpResponse.json();
     if (!mpResponse.ok) {
-      console.error("Mercado Pago recusou a criação da ordem. HTTP:", mpResponse.status);
+      const mpError = {
+        message: typeof mpOrder?.message === "string" ? mpOrder.message : undefined,
+        error: typeof mpOrder?.error === "string" ? mpOrder.error : undefined,
+        cause: Array.isArray(mpOrder?.cause) ? mpOrder.cause.map((item: any) => ({
+          code: item?.code,
+          description: item?.description,
+          data: item?.data,
+        })) : undefined,
+      };
+      console.error("Mercado Pago recusou a criação da ordem. HTTP:", mpResponse.status, JSON.stringify(mpError));
       await db.rpc("liberar_reserva_pedido", { p_order_id: order.order_id, p_final_status: "rejected" });
       return reply({ error: "Não foi possível abrir o pagamento agora. Seu pedido foi liberado; tente novamente mais tarde." }, 502);
     }
