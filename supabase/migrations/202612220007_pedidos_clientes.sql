@@ -87,11 +87,9 @@ create policy "Equipe consulta itens de pedidos"
   );
 
 revoke all on public.customer_orders, public.customer_order_items from anon, authenticated;
-grant select, update on public.customer_orders to authenticated;
+grant select on public.customer_orders to authenticated;
+grant update (status) on public.customer_orders to authenticated;
 grant select on public.customer_order_items to authenticated;
-grant usage, select on sequence public.customer_orders_id_seq to authenticated;
-grant usage, select on sequence public.customer_order_items_id_seq to authenticated;
-grant execute on function public.customer_orders_set_updated_at() to authenticated;
 
 comment on table public.customer_orders is
   'Pedidos recebidos pela loja virtual. O envio público deve passar por Edge Function validada; não conceder INSERT a anon.';
