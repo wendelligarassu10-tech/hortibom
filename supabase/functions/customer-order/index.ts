@@ -118,14 +118,14 @@ Deno.serve(async (req) => {
     });
     const mpOrder = await mpResponse.json();
     if (!mpResponse.ok) {
-      console.error("Mercado Pago recusou a criação da ordem:", mpResponse.status, mpOrder);
+      console.error("Mercado Pago recusou a criação da ordem. HTTP:", mpResponse.status);
       await db.rpc("liberar_reserva_pedido", { p_order_id: order.order_id, p_final_status: "rejected" });
       return reply({ error: "Não foi possível abrir o pagamento agora. Seu pedido foi liberado; tente novamente mais tarde." }, 502);
     }
 
     const checkoutUrl = mpOrder.checkout_url ?? mpOrder.integration_data?.redirect_url;
     if (!mpOrder.id || !checkoutUrl) {
-      console.error("Resposta incompleta do Mercado Pago:", mpOrder);
+      console.error("Mercado Pago retornou uma resposta incompleta para a ordem.");
       await db.rpc("liberar_reserva_pedido", { p_order_id: order.order_id, p_final_status: "rejected" });
       return reply({ error: "Não foi possível gerar o link de pagamento. A reserva foi liberada." }, 502);
     }
