@@ -73,10 +73,11 @@ Deno.serve(async (req) => {
         return json({ error: "Pagamento recebido; pedido requer conferência da loja." }, 500);
       }
     } else if (["rejected", "cancelled", "expired"].includes(String(order.status))) {
-      const { error } = await db.from("customer_orders").update({
-        payment_status: order.status,
-        status: "cancelado",
-      }).eq("id", localOrderId).eq("payment_status", "pending");
+      const finalStatus = order.status === "expired" ? "expired" : order.status === "rejected" ? "rejected" : "cancelled";
+      const { error } = await db.rpc("liberar_reserva_pedido", {
+        p_order_id: localOrderId,
+        p_final_status: finalStatus,
+      });
       if (error) throw error;
     }
     return json({ received: true });
