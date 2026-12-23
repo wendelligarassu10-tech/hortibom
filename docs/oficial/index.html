@@ -96,6 +96,9 @@ hr{border:0;border-top:1px solid #e5e5e5;margin:18px 0}
 <option value="palma">palma</option>
 <option value="fatia">fatia</option>
 </select>
+<label>Foto da fruta (JPG, PNG ou WebP — até 5 MB)</label>
+<input id="novoProdutoFoto" type="file" accept="image/jpeg,image/png,image/webp">
+<div id="previewFotoProduto" class="small">Nenhuma foto selecionada.</div>
 <label>Preço de venda (R$)</label>
 <input id="novoProdutoPreco" type="number" min="0.01" step="0.01" placeholder="0,00">
 <label>Custo de compra (R$)</label>
@@ -449,7 +452,7 @@ sel.appendChild(op);
 }
 async function carregarProdutos(){
 const {data,error}=await db.from("products")
-.select("id,nome,unidade,preco_venda,custo_unitario,estoque,estoque_minimo,ativo")
+.select("id,nome,unidade,preco_venda,custo_unitario,estoque,estoque_minimo,ativo,image_url")
 .eq("ativo",true)
 .order("nome");
 
@@ -814,8 +817,11 @@ document.getElementById("novoProdutoPreco").value="";
 document.getElementById("novoProdutoCusto").value="";
 document.getElementById("novoProdutoEstoque").value="0";
 document.getElementById("novoProdutoMinimo").value="0";
+document.getElementById("novoProdutoFoto").value="";
+document.getElementById("previewFotoProduto").textContent="Nenhuma foto selecionada.";
 document.getElementById("formProdutoAdmin").classList.add("hidden");
 }
+document.getElementById("novoProdutoFoto").addEventListener("change",()=>{const f=document.getElementById("novoProdutoFoto").files[0];document.getElementById("previewFotoProduto").textContent=f?f.name+" — "+(f.size/1024/1024).toFixed(2)+" MB":"Nenhuma foto selecionada.";});
 function editarProduto(id){
 if(!admin())return aviso("Somente o administrador pode editar produtos.",true);
 const p=produtos.find(x=>Number(x.id)===Number(id));
@@ -827,6 +833,8 @@ document.getElementById("novoProdutoPreco").value=p.preco_venda??"";
 document.getElementById("novoProdutoCusto").value=p.custo_unitario??"0";
 document.getElementById("novoProdutoEstoque").value=p.estoque??"0";
 document.getElementById("novoProdutoMinimo").value=p.estoque_minimo??"0";
+document.getElementById("novoProdutoFoto").value="";
+document.getElementById("previewFotoProduto").innerHTML=p.image_url?'<img src="'+escapar(p.image_url)+'" alt="Foto atual" style="width:110px;height:90px;object-fit:cover;border-radius:12px"> Foto atual':"Nenhuma foto cadastrada.";
 document.getElementById("tituloFormProduto").textContent="Editar produto";
 document.getElementById("formProdutoAdmin").classList.remove("hidden");
 document.getElementById("formProdutoAdmin").scrollIntoView({behavior:"smooth",block:"start"});
@@ -847,13 +855,26 @@ const dados={nome,unidade,preco_venda:preco,custo_unitario:custo,estoque,estoque
 const botao=document.querySelector("#formProdutoAdmin button[onclick='salvarProduto()']");
 botao.disabled=true;botao.textContent="Salvando...";
 try{
+let produtoId=id?Number(id):null;
 let resposta;
 if(id){
 resposta=await db.from("products").update(dados).eq("id",id);
 }else{
-resposta=await db.from("products").insert(dados);
+resposta=await db.from("products").insert(dados).select("id").single();
+produtoId=resposta.data?.id;
 }
 if(resposta.error)throw resposta.error;
+const arquivo=document.getElementById("novoProdutoFoto").files[0];
+if(arquivo){
+if(!["image/jpeg","image/png","image/webp"].includes(arquivo.type)||arquivo.size>5*1024*1024)throw new Error("A foto deve ser JPG, PNG ou WebP e ter até 5 MB.");
+const extensao=arquivo.type==="image/png"?"png":arquivo.type==="image/webp"?"webp":"jpg";
+const caminho=produtoId+"/"+Date.now()+"."+extensao;
+const envio=await db.storage.from("hortibom-frutas").upload(caminho,arquivo,{upsert:true,contentType:arquivo.type});
+if(envio.error)throw envio.error;
+const urlFoto=db.storage.from("hortibom-frutas").getPublicUrl(caminho).data.publicUrl;
+const atualizacao=await db.from("products").update({image_url:urlFoto}).eq("id",produtoId);
+if(atualizacao.error)throw atualizacao.error;
+}
 limparFormProduto();
 await carregarProdutos();
 aviso(id?"Produto atualizado com sucesso.":"Produto cadastrado com sucesso.");
