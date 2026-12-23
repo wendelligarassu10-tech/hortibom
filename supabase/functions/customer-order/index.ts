@@ -13,7 +13,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return reply({ error: "Método não permitido." }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const serviceKey = secretKeys.default;
   const accessToken = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN");
   if (!supabaseUrl || !serviceKey || !accessToken) return reply({ error: "Checkout temporariamente indisponível." }, 503);
 
