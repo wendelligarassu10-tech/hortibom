@@ -270,11 +270,16 @@ grant execute on function public.registrar_venda(jsonb,text) to authenticated;
 -- O catálogo informa disponibilidade sem revelar quantidades internas.
 create or replace function public.listar_produtos_loja()
 returns table(product_id bigint,nome text,unidade text,preco numeric(12,2),disponivel boolean)
-language sql stable security definer set search_path=public
-as $$
-  select p.id,p.nome,p.unidade,p.preco_venda,(p.estoque-coalesce(p.estoque_reservado,0)>0)
-  from public.products p where p.ativo=true order by p.nome;
-$$;
+language plpgsql security definer set search_path=public
+as $
+begin
+  -- A visita à loja também limpa reservas vencidas, sem expor funções administrativas.
+  perform public.liberar_pedidos_checkout_vencidos();
+  return query
+    select p.id,p.nome,p.unidade,p.preco_venda,(p.estoque-coalesce(p.estoque_reservado,0)>0)
+    from public.products p where p.ativo=true order by p.nome;
+end;
+$;
 revoke all on function public.listar_produtos_loja() from public;
 grant execute on function public.listar_produtos_loja() to anon,authenticated;
 
