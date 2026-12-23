@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#287443">
+<title>HortiBom | Frutas fresquinhas</title>
+<style>
+:root{--green:#287443;--dark:#174d2c;--red:#d93636;--yellow:#ffd43b;--bg:#f5f7f2;--ink:#26352a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:20px 18px 24px;border-radius:0 0 24px 24px}
+.top{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:27px;font-weight:900;letter-spacing:-1px}.sub{opacity:.92;font-size:14px;margin-top:3px}
+.cartbtn{border:0;background:white;color:var(--dark);font-weight:800;border-radius:14px;padding:12px 15px}
+.hero{max-width:1050px;margin:22px auto 0;padding:0 18px}.hero h1{font-size:clamp(25px,5vw,38px);line-height:1.08;margin:0 0 8px}.hero p{margin:0;opacity:.94}
+main{max-width:1050px;margin:22px auto;padding:0 18px 110px}
+.notice{background:#fff7d6;border:1px solid #f0df9b;padding:12px 14px;border-radius:14px;font-size:14px;margin-bottom:18px}
+.tools{display:flex;gap:10px;margin-bottom:16px}.tools input{width:100%;padding:13px 15px;border:1px solid #d9e2d8;border-radius:13px;font:inherit;background:white}
+h2{font-size:21px;margin:18px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.product{background:white;border:1px solid #e6ebe4;border-radius:17px;padding:14px;min-height:168px;display:flex;flex-direction:column}
+.fruit{font-size:31px}.product h3{font-size:16px;margin:7px 0 2px;text-transform:capitalize}.unit{color:#718074;font-size:12px}
+.price{font-size:19px;font-weight:900;color:var(--dark);margin-top:8px}.product button{margin-top:auto;border:0;border-radius:11px;background:var(--green);color:white;padding:10px;font-weight:800}
+.product button:disabled{background:#aab5aa}.empty{padding:25px;text-align:center;color:#718074}
+.overlay{position:fixed;inset:0;background:#0007;display:none;justify-content:flex-end;z-index:5}.overlay.open{display:flex}
+.drawer{background:white;width:min(100%,460px);height:100%;padding:20px;overflow:auto;box-shadow:-8px 0 30px #0002}
+.drawerhead{display:flex;justify-content:space-between;align-items:center}.drawer h2{margin:0}.close{border:0;background:#edf2ec;border-radius:10px;padding:9px 12px}
+.cartrow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0eb;padding:13px 0}.qty{display:flex;align-items:center;gap:8px}.qty button{border:0;border-radius:8px;padding:5px 9px;background:#edf2ec}
+.total{font-size:21px;font-weight:900;display:flex;justify-content:space-between;margin:18px 0}
+.info{font-size:13px;color:#657267;line-height:1.5}
+.field{display:block;font-size:14px;font-weight:700;margin:12px 0;color:var(--ink)}
+.field input,.field select,.field textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #d9e2d8;border-radius:11px;font:inherit;background:white;color:var(--ink)}
+#checkout:disabled{opacity:.6;cursor:wait}
+footer{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e3e9e1;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:2}
+footer div{width:min(1014px,100%);display:flex;justify-content:space-between;align-items:center;gap:10px}
+footer button{border:0;border-radius:13px;background:var(--red);color:white;font-weight:900;padding:13px 18px}
+.status{font-size:13px;color:#657267}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">🍉 HortiBom</div><div class="sub">Frutas fresquinhas para sua casa</div></div><button class="cartbtn" id="openCart">🛒 Carrinho <span id="count">0</span></button></div>
+<div class="hero"><h1>Mais sabor e frescor no seu dia!</h1><p>Escolha suas frutas favoritas e monte seu pedido.</p></div></header>
+<main>
+<div class="notice">🚚 Entrega em Igarassu: grátis a partir de R$ 50. Abaixo desse valor, taxa de R$ 5. Também temos retirada na loja.</div>
+<div class="tools"><input id="search" type="search" placeholder="Buscar fruta..."></div>
+<h2>Nossas frutas</h2><div id="status" class="status">Carregando produtos...</div><section id="products" class="grid"></section>
+</main>
+<footer><div><div><strong id="footerTotal">R$ 0,00</strong><div class="status">Total dos produtos</div></div><button id="footerCart">Ver carrinho</button></div></footer>
+<div class="overlay" id="overlay"><section class="drawer"><div class="drawerhead"><h2>Seu carrinho</h2><button class="close" id="closeCart">Fechar ✕</button></div><div id="cartItems"></div><div class="total"><span>Subtotal</span><span id="subtotal">R$ 0,00</span></div><p class="info">Entrega em Igarassu: R$ 5 abaixo de R$ 50 e grátis a partir de R$ 50. Retirada na loja sem taxa. O valor definitivo é calculado no servidor.</p>
+<form id="checkoutForm">
+<h2 style="margin-top:18px">Seus dados</h2>
+<label class="field">Nome completo<input name="customer_name" autocomplete="name" minlength="2" maxlength="120" required></label>
+<label class="field">Telefone / WhatsApp<input name="customer_phone" type="tel" autocomplete="tel" minlength="8" maxlength="30" required></label>
+<label class="field">E-mail para o pagamento<input name="customer_email" type="email" autocomplete="email" required></label>
+<label class="field">Como deseja receber?
+<select name="delivery_type" id="deliveryType" required><option value="entrega">Receber em casa</option><option value="retirada">Retirar na loja</option></select></label>
+<div id="addressFields">
+<label class="field">Endereço<input name="address" autocomplete="street-address" required></label>
+<label class="field">Complemento (opcional)<input name="address_complement"></label>
+<label class="field">Bairro<input name="neighborhood" required></label>
+</div>
+<label class="field">Observações (opcional)<textarea name="customer_notes" rows="2"></textarea></label>
+<div class="notice" style="margin-top:14px;margin-bottom:10px"><strong>Pagamento online:</strong> no ambiente seguro do Mercado Pago, escolha <strong>Pix</strong> (QR Code ou Copia e Cola) ou <strong>cartão</strong>, conforme as opções disponíveis para sua conta.</div><p class="info">O pedido só será confirmado na loja depois que o Mercado Pago notificar a aprovação do pagamento.</p>
+<div id="checkoutMessage" class="status" role="status" aria-live="polite"></div>
+<button class="product" style="width:100%;min-height:0;background:var(--dark);color:white;font-weight:800;margin-top:12px" id="checkout" type="submit">Continuar para pagamento</button>
+</form></section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://gaemrcrtlkyxxdhscfdp.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_aeosBiq94n6ZAgohOwGJJg_OTdzVT34";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+let products=[],cart={},checkoutRequestId=null;
+const $=id=>document.getElementById(id);
+function renderProducts(){
+ const q=$("search").value.trim().toLocaleLowerCase("pt-BR");
+ const list=products.filter(p=>p.nome.toLocaleLowerCase("pt-BR").includes(q));
+ $("products").innerHTML=list.length?list.map(p=>'<article class="product"><div class="fruit">🍎</div><h3>'+escapeHtml(p.nome)+'</h3><div class="unit">'+escapeHtml(p.unidade)+'</div><div class="price">'+money(p.preco)+'</div><button '+(!p.disponivel?'disabled':'')+' data-add="'+p.product_id+'">'+(p.disponivel?'Adicionar':'Indisponível')+'</button></article>').join(""):'<div class="empty">Nenhum produto encontrado.</div>';
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function total(){return Object.values(cart).reduce((s,x)=>s+x.preco*x.q,0)}
+function renderCart(){
+ const entries=Object.values(cart);
+ $("count").textContent=entries.reduce((s,x)=>s+x.q,0);
+ $("footerTotal").textContent=money(total());$("subtotal").textContent=money(total());
+ $("cartItems").innerHTML=entries.length?entries.map(x=>'<div class="cartrow"><div><strong>'+escapeHtml(x.nome)+'</strong><div class="unit">'+money(x.preco)+' / '+escapeHtml(x.unidade)+'</div></div><div class="qty"><button data-minus="'+x.id+'">−</button><strong>'+x.q+'</strong><button data-plus="'+x.id+'">+</button></div></div>').join(""):'<p class="empty">Seu carrinho está vazio.</p>';
+}
+$("products").addEventListener("click",e=>{const id=e.target.dataset.add;if(!id)return;const p=products.find(x=>String(x.product_id)===id);if(!p)return;cart[id]??={id:p.product_id,nome:p.nome,unidade:p.unidade,preco:Number(p.preco),q:0};cart[id].q++;checkoutRequestId=null;renderCart();});
+$("cartItems").addEventListener("click",e=>{const plus=e.target.dataset.plus,minus=e.target.dataset.minus,id=plus||minus;if(!id)return;if(plus&&cart[id])cart[id].q++;if(minus&&cart[id]){cart[id].q--;if(cart[id].q<=0)delete cart[id];}checkoutRequestId=null;renderCart();});
+function open(){ $("overlay").classList.add("open");renderCart();}function close(){$("overlay").classList.remove("open");}
+$("openCart").onclick=open;$("footerCart").onclick=open;$("closeCart").onclick=close;$("search").oninput=renderProducts;
+const checkoutForm=$("checkoutForm");
+const deliveryType=$("deliveryType");
+function updateDeliveryFields(){
+ const pickup=deliveryType.value==="retirada";
+ $("addressFields").style.display=pickup?"none":"block";
+ checkoutForm.elements.address.required=!pickup;
+ checkoutForm.elements.neighborhood.required=!pickup;
+}
+deliveryType.addEventListener("change",()=>{checkoutRequestId=null;updateDeliveryFields();});
+checkoutForm.addEventListener("input",()=>{checkoutRequestId=null;});
+updateDeliveryFields();
+checkoutForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!Object.keys(cart).length){$("checkoutMessage").textContent="Adicione produtos ao carrinho antes de continuar.";return;}
+ const button=$("checkout");
+ button.disabled=true;button.textContent="Preparando pagamento...";
+ $("checkoutMessage").textContent="Conferindo estoque e preparando seu pedido...";
+ const form=new FormData(checkoutForm);
+ const body={
+  request_id:(checkoutRequestId||(checkoutRequestId=crypto.randomUUID())),
+  customer_name:String(form.get("customer_name")||"").trim(),
+  customer_phone:String(form.get("customer_phone")||"").trim(),
+  customer_email:String(form.get("customer_email")||"").trim(),
+  delivery_type:String(form.get("delivery_type")),
+  address:String(form.get("address")||"").trim(),
+  address_complement:String(form.get("address_complement")||"").trim(),
+  neighborhood:String(form.get("neighborhood")||"").trim(),
+  city:"Igarassu",
+  customer_notes:String(form.get("customer_notes")||"").trim(),
+  payment_method:"online",
+  items:Object.values(cart).map(x=>({product_id:x.id,quantity:x.q}))
+ };
+ try{
+  const {data,error}=await db.functions.invoke("customer-order",{body});
+  if(data?.retry_new_request)checkoutRequestId=null;
+  if(error) throw new Error(data?.error||"Não foi possível iniciar o pagamento. Tente novamente.");
+  if(!data?.checkout_url) throw new Error(data?.error||"O pagamento não retornou um endereço válido.");
+  $("checkoutMessage").textContent="Pedido preparado. Abrindo o Mercado Pago...";
+  window.location.assign(data.checkout_url);
+ }catch(err){
+  $("checkoutMessage").textContent=err?.message||"Falha ao preparar o pedido.";
+  button.disabled=false;button.textContent="Tentar novamente";
+ }
+});
+async function load(){const {data,error}=await db.rpc("listar_produtos_loja");if(error){$("status").textContent="Não foi possível carregar o catálogo. A loja está em preparação.";return;}products=data||[];$("status").textContent=products.length?products.length+" produtos disponíveis":"O catálogo está sendo atualizado.";renderProducts();}
+load();renderCart();
+</script>
+</body></html>
