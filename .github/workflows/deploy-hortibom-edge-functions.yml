@@ -33,4 +33,4 @@ jobs:
       - name: Deploy mercadopago-webhook
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy mercadopago-webhook --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --no-verify-jwt
+        run: supabase functions deploy mercadopago-webhook --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --no-verify-jwt --yes
