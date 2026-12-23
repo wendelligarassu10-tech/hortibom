@@ -69,9 +69,14 @@ begin
 
   select * into v_existing from public.customer_orders where request_id = p_request_id;
   if found then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'product_id',product_id,'product_name',product_name,'unit',unit,
+      'quantity',quantity,'unit_price',unit_price,'subtotal',subtotal
+    ) order by id),'[]'::jsonb)
+    into v_items from public.customer_order_items where order_id=v_existing.id;
     return jsonb_build_object('order_id',v_existing.id,'total',v_existing.total,
       'checkout_url',v_existing.checkout_url,'mp_order_id',v_existing.mp_order_id,
-      'payment_status',v_existing.payment_status);
+      'payment_status',v_existing.payment_status,'items',v_items);
   end if;
 
   -- Validar, bloquear linhas e fotografar os preços vigentes.
