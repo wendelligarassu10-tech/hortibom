@@ -54,12 +54,21 @@ Deno.serve(async (req) => {
     const localOrderId = Number(order.external_reference);
     if (!Number.isSafeInteger(localOrderId) || localOrderId <= 0) return json({ received: true });
     const { data: localOrder, error: lookupError } = await db.from("customer_orders")
-      .select("id,mp_order_id,payment_status").eq("id", localOrderId).maybeSingle();
+      .select("id,mp_order_id,payment_status,total").eq("id", localOrderId).maybeSingle();
     if (lookupError) throw lookupError;
     if (!localOrder || localOrder.mp_order_id !== String(order.id)) return json({ received: true });
     if (localOrder.payment_status === "approved") return json({ received: true });
 
-    if (order.status === "processed") {
+    const cents = (value: unknown) => Math.round(Number(value) * 100);
+    if (String(order.currency ?? "").toUpperCase() !== "BRL" ||
+        !Number.isFinite(cents(order.total_amount)) ||
+        cents(order.total_amount) !== cents(localOrder.total)) {
+      console.error("Divergência de moeda ou valor na ordem:", localOrderId);
+      return json({ error: "Valor ou moeda da ordem divergente." }, 409);
+    }
+
+    if (order.status === "processed" && order.status_detail === "accredited" &&
+        cents(order.total_paid_amount) >= cents(localOrder.total)) {
       const payments = order.transactions?.payments ?? [];
       const methodId = String(payments[0]?.payment_method?.id ?? "").toLowerCase();
       const salePayment = methodId === "pix" ? "pix" : "cartao";
@@ -72,8 +81,8 @@ Deno.serve(async (req) => {
         console.error("Pagamento aprovado, mas não foi possível concluir a venda:", error.message);
         return json({ error: "Pagamento recebido; pedido requer conferência da loja." }, 500);
       }
-    } else if (["rejected", "cancelled", "expired"].includes(String(order.status))) {
-      const finalStatus = order.status === "expired" ? "expired" : order.status === "rejected" ? "rejected" : "cancelled";
+    } else if (order.status === "failed" || order.status === "canceled") {
+      const finalStatus = order.status === "failed" ? "rejected" : "cancelled";
       const { error } = await db.rpc("liberar_reserva_pedido", {
         p_order_id: localOrderId,
         p_final_status: finalStatus,
