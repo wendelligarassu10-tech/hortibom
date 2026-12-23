@@ -86,6 +86,14 @@ Deno.serve(async (req) => {
       unit_price: Number(x.unit_price),
       currency_id: "BRL",
     }));
+    if (Number(order.delivery_fee) > 0) {
+      mpItems.push({
+        title: "Taxa de entrega",
+        quantity: 1,
+        unit_price: Number(order.delivery_fee),
+        currency_id: "BRL",
+      });
+    }
     const mpResponse = await fetch("https://api.mercadopago.com/v1/orders", {
       method: "POST",
       headers: {
@@ -105,13 +113,15 @@ Deno.serve(async (req) => {
     const mpOrder = await mpResponse.json();
     if (!mpResponse.ok) {
       console.error("Mercado Pago recusou a criação da ordem:", mpResponse.status, mpOrder);
-      return reply({ error: "Não foi possível abrir o pagamento agora. Seu pedido não foi confirmado; tente novamente mais tarde." }, 502);
+      await db.rpc("liberar_reserva_pedido", { p_order_id: order.order_id, p_final_status: "rejected" });
+      return reply({ error: "Não foi possível abrir o pagamento agora. Seu pedido foi liberado; tente novamente mais tarde." }, 502);
     }
 
     const checkoutUrl = mpOrder.checkout_url ?? mpOrder.integration_data?.redirect_url;
     if (!mpOrder.id || !checkoutUrl) {
       console.error("Resposta incompleta do Mercado Pago:", mpOrder);
-      return reply({ error: "O pagamento foi preparado sem um link válido. Entre em contato com a loja." }, 502);
+      await db.rpc("liberar_reserva_pedido", { p_order_id: order.order_id, p_final_status: "rejected" });
+      return reply({ error: "Não foi possível gerar o link de pagamento. A reserva foi liberada." }, 502);
     }
     const { error: saveError } = await db.rpc("definir_checkout_mp", {
       p_order_id: order.order_id,
