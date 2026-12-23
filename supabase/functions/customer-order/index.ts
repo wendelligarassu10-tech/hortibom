@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
         processing_mode: "manual",
         total_amount: Number(order.total).toFixed(2),
         external_reference: String(order.order_id),
+        expiration_time: "PT20M",
         payer: { email },
         items: mpItems,
       }),
