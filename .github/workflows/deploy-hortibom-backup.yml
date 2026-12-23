@@ -33,4 +33,4 @@ jobs:
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase secrets set --yes BACKUP_TRIGGER_SECRET="$BACKUP_TRIGGER_SECRET" --project-ref "$SUPABASE_PROJECT_REF"
-          supabase functions deploy hortibom-backup --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy --yes hortibom-backup --project-ref "$SUPABASE_PROJECT_REF"
