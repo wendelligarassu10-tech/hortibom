@@ -71,7 +71,7 @@ const SUPABASE_URL="https://gaemrcrtlkyxxdhscfdp.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_aeosBiq94n6ZAgohOwGJJg_OTdzVT34";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-let products=[],cart={};
+let products=[],cart={},checkoutRequestId=null;
 const $=id=>document.getElementById(id);
 function renderProducts(){
  const q=$("search").value.trim().toLocaleLowerCase("pt-BR");
@@ -86,8 +86,8 @@ function renderCart(){
  $("footerTotal").textContent=money(total());$("subtotal").textContent=money(total());
  $("cartItems").innerHTML=entries.length?entries.map(x=>'<div class="cartrow"><div><strong>'+escapeHtml(x.nome)+'</strong><div class="unit">'+money(x.preco)+' / '+escapeHtml(x.unidade)+'</div></div><div class="qty"><button data-minus="'+x.id+'">−</button><strong>'+x.q+'</strong><button data-plus="'+x.id+'">+</button></div></div>').join(""):'<p class="empty">Seu carrinho está vazio.</p>';
 }
-$("products").addEventListener("click",e=>{const id=e.target.dataset.add;if(!id)return;const p=products.find(x=>String(x.product_id)===id);if(!p)return;cart[id]??={id:p.product_id,nome:p.nome,unidade:p.unidade,preco:Number(p.preco),q:0};cart[id].q++;renderCart();});
-$("cartItems").addEventListener("click",e=>{const plus=e.target.dataset.plus,minus=e.target.dataset.minus,id=plus||minus;if(!id)return;if(plus&&cart[id])cart[id].q++;if(minus&&cart[id]){cart[id].q--;if(cart[id].q<=0)delete cart[id];}renderCart();});
+$("products").addEventListener("click",e=>{const id=e.target.dataset.add;if(!id)return;const p=products.find(x=>String(x.product_id)===id);if(!p)return;cart[id]??={id:p.product_id,nome:p.nome,unidade:p.unidade,preco:Number(p.preco),q:0};cart[id].q++;checkoutRequestId=null;renderCart();});
+$("cartItems").addEventListener("click",e=>{const plus=e.target.dataset.plus,minus=e.target.dataset.minus,id=plus||minus;if(!id)return;if(plus&&cart[id])cart[id].q++;if(minus&&cart[id]){cart[id].q--;if(cart[id].q<=0)delete cart[id];}checkoutRequestId=null;renderCart();});
 function open(){ $("overlay").classList.add("open");renderCart();}function close(){$("overlay").classList.remove("open");}
 $("openCart").onclick=open;$("footerCart").onclick=open;$("closeCart").onclick=close;$("search").oninput=renderProducts;
 const checkoutForm=$("checkoutForm");
@@ -98,7 +98,8 @@ function updateDeliveryFields(){
  checkoutForm.elements.address.required=!pickup;
  checkoutForm.elements.neighborhood.required=!pickup;
 }
-deliveryType.addEventListener("change",updateDeliveryFields);
+deliveryType.addEventListener("change",()=>{checkoutRequestId=null;updateDeliveryFields();});
+checkoutForm.addEventListener("input",()=>{checkoutRequestId=null;});
 updateDeliveryFields();
 checkoutForm.addEventListener("submit",async event=>{
  event.preventDefault();
@@ -108,7 +109,7 @@ checkoutForm.addEventListener("submit",async event=>{
  $("checkoutMessage").textContent="Conferindo estoque e preparando seu pedido...";
  const form=new FormData(checkoutForm);
  const body={
-  request_id:crypto.randomUUID(),
+  request_id:(checkoutRequestId||(checkoutRequestId=crypto.randomUUID())),
   customer_name:String(form.get("customer_name")||"").trim(),
   customer_phone:String(form.get("customer_phone")||"").trim(),
   customer_email:String(form.get("customer_email")||"").trim(),
@@ -123,6 +124,7 @@ checkoutForm.addEventListener("submit",async event=>{
  };
  try{
   const {data,error}=await db.functions.invoke("customer-order",{body});
+  if(data?.retry_new_request)checkoutRequestId=null;
   if(error) throw new Error(data?.error||"Não foi possível iniciar o pagamento. Tente novamente.");
   if(!data?.checkout_url) throw new Error(data?.error||"O pagamento não retornou um endereço válido.");
   $("checkoutMessage").textContent="Pedido preparado. Abrindo o Mercado Pago...";
