@@ -1,2 +1,8 @@
 [functions.hortibom-backup]
 verify_jwt = false
+
+[functions.customer-order]
+verify_jwt = false
+
+[functions.mercadopago-webhook]
+verify_jwt = false
