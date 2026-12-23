@@ -74,6 +74,12 @@ Deno.serve(async (req) => {
       return reply({ error: msg }, 409);
     }
 
+    if (order.payment_status !== "pending") {
+      return reply({
+        error: "Esta tentativa de pedido foi encerrada. Clique novamente em Continuar para pagamento para iniciar uma nova tentativa.",
+        retry_new_request: true,
+      }, 409);
+    }
     if (order.checkout_url) return reply({ success: true, order_id: order.order_id, checkout_url: order.checkout_url });
 
     if (!Array.isArray(order.items) || !order.items.length) {
