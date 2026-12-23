@@ -39,14 +39,19 @@ Deno.serve(async (req) => {
     if (payment !== "online") return reply({ error: "Este checkout aceita pagamento online." }, 400);
     if (!Array.isArray(items) || items.length < 1 || items.length > 50) return reply({ error: "Carrinho inválido." }, 400);
 
-    const normalized = items.map((item: any) => ({
+    const rawItems = items.map((item: any) => ({
       product_id: Number(item.product_id),
       quantity: Number(item.quantity),
     }));
-    if (normalized.some((x: any) => !Number.isSafeInteger(x.product_id) || x.product_id <= 0 ||
+    if (rawItems.some((x: any) => !Number.isSafeInteger(x.product_id) || x.product_id <= 0 ||
       !Number.isFinite(x.quantity) || x.quantity <= 0 || x.quantity > 1000)) {
       return reply({ error: "Há produto ou quantidade inválida no carrinho." }, 400);
     }
+    // Consolidar linhas repetidas evita validar ou baixar o mesmo estoque duas vezes.
+    const grouped = new Map<number, number>();
+    for (const item of rawItems) grouped.set(item.product_id, (grouped.get(item.product_id) ?? 0) + item.quantity);
+    const normalized = [...grouped].map(([product_id, quantity]) => ({ product_id, quantity }));
+    if (normalized.some((x) => x.quantity > 1000)) return reply({ error: "Quantidade total inválida para um produto." }, 400);
 
     const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: order, error } = await db.rpc("criar_pedido_checkout", {
