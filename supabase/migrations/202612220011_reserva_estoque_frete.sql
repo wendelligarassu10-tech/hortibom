@@ -233,10 +233,19 @@ begin
   if auth.uid() is null or not public.is_staff() then raise exception 'Usuário não autenticado ou sem perfil.'; end if;
   if p_pagamento not in ('pix','dinheiro','cartao') then raise exception 'Forma de pagamento inválida.'; end if;
   if p_itens is null or jsonb_typeof(p_itens)<>'array' or jsonb_array_length(p_itens)=0 then raise exception 'A venda precisa ter pelo menos um produto.'; end if;
-  for v_item in select value from jsonb_array_elements(p_itens) loop
-    v_product_id:=coalesce(v_item->>'product_id',v_item->>'produto_id',v_item->>'id')::bigint;
-    v_quantity:=coalesce(v_item->>'quantidade',v_item->>'quantity')::numeric;
-    if v_quantity is null or v_quantity<=0 then raise exception 'Quantidade inválida.'; end if;
+  -- Agrupar produtos repetidos antes de validar e baixar o estoque.
+  for v_item in
+    select jsonb_build_object('product_id',x.product_id,'quantity',sum(x.quantity)) as value
+    from (
+      select coalesce(value->>'product_id',value->>'produto_id',value->>'id')::bigint as product_id,
+        coalesce(value->>'quantidade',value->>'quantity')::numeric as quantity
+      from jsonb_array_elements(p_itens)
+    ) x
+    group by x.product_id order by x.product_id
+  loop
+    v_product_id:=(v_item.value->>'product_id')::bigint;
+    v_quantity:=(v_item.value->>'quantity')::numeric;
+    if v_product_id is null or v_quantity is null or v_quantity<=0 then raise exception 'Item inválido.'; end if;
     select preco_venda,estoque,estoque_reservado into v_price,v_stock,v_reserved
       from public.products where id=v_product_id and ativo=true for update;
     if not found then raise exception 'Produto % não encontrado ou inativo.',v_product_id; end if;
@@ -245,9 +254,17 @@ begin
   end loop;
   insert into public.sales(created_by,total,pagamento,status)
   values(auth.uid(),v_total,p_pagamento,'confirmada') returning id into v_sale_id;
-  for v_item in select value from jsonb_array_elements(p_itens) loop
-    v_product_id:=coalesce(v_item->>'product_id',v_item->>'produto_id',v_item->>'id')::bigint;
-    v_quantity:=coalesce(v_item->>'quantidade',v_item->>'quantity')::numeric;
+  for v_item in
+    select jsonb_build_object('product_id',x.product_id,'quantity',sum(x.quantity)) as value
+    from (
+      select coalesce(value->>'product_id',value->>'produto_id',value->>'id')::bigint as product_id,
+        coalesce(value->>'quantidade',value->>'quantity')::numeric as quantity
+      from jsonb_array_elements(p_itens)
+    ) x
+    group by x.product_id order by x.product_id
+  loop
+    v_product_id:=(v_item.value->>'product_id')::bigint;
+    v_quantity:=(v_item.value->>'quantity')::numeric;
     select preco_venda into v_price from public.products where id=v_product_id;
     insert into public.sale_items(sale_id,product_id,quantidade,preco_unitario,subtotal)
     values(v_sale_id,v_product_id,v_quantity,v_price,v_price*v_quantity);
