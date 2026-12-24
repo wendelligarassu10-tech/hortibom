@@ -8,9 +8,9 @@
 <style>
 :root{--green:#287443;--dark:#174d2c;--red:#d93636;--yellow:#ffd43b;--bg:#f5f7f2;--ink:#26352a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
-header{background:var(--green);color:white;padding:20px 18px 24px;border-radius:0 0 24px 24px}
+header{background:linear-gradient(135deg,var(--dark),var(--green) 72%);color:white;padding:20px 18px 24px;border-bottom:7px solid var(--yellow);border-radius:0 0 24px 24px}
 .top{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{font-size:27px;font-weight:900;letter-spacing:-1px}.sub{opacity:.92;font-size:14px;margin-top:3px}
+.brand{font-size:30px;font-weight:1000;letter-spacing:-1.2px;text-shadow:0 2px 0 #174d2c55}.sub{opacity:.96;font-size:14px;margin-top:3px}.tagline{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:999px;background:var(--yellow);color:var(--dark);font-weight:900;font-size:13px;letter-spacing:.1px}
 .cartbtn{border:0;background:white;color:var(--dark);font-weight:800;border-radius:14px;padding:12px 15px}
 .hero{max-width:1050px;margin:22px auto 0;padding:0 18px}.hero h1{font-size:clamp(25px,5vw,38px);line-height:1.08;margin:0 0 8px}.hero p{margin:0;opacity:.94}
 main{max-width:1050px;margin:22px auto;padding:0 18px 110px}
@@ -40,7 +40,7 @@ footer button{border:0;border-radius:13px;background:var(--red);color:white;font
 </style>
 </head>
 <body>
-<header><div class="top"><div><div class="brand">🍉 HortiBom</div><div class="sub">Frutas fresquinhas para sua casa</div></div><button class="cartbtn" id="openCart">🛒 Carrinho <span id="count">0</span></button></div>
+<header><div class="top"><div><div class="brand">🍉 HortiBom</div><div class="sub">Frutas fresquinhas para sua casa</div><div class="tagline">Fresquinho todo dia!</div></div><button class="cartbtn" id="openCart">🛒 Carrinho <span id="count">0</span></button></div>
 <div class="hero"><h1>Mais sabor e frescor no seu dia!</h1><p>Escolha suas frutas favoritas e monte seu pedido.</p></div></header>
 <main>
 <div class="notice">🚚 Entrega em Igarassu: grátis a partir de R$ 50. Abaixo desse valor, taxa de R$ 5. Também temos retirada na loja.</div>
